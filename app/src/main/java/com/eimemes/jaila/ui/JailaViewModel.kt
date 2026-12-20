@@ -1,0 +1,157 @@
+package com.eimemes.jaila.ui
+
+import android.app.Application
+import android.content.Intent
+import android.media.MediaPlayer
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.eimemes.jaila.data.LibraryEntry
+import com.eimemes.jaila.data.Stem
+import com.eimemes.jaila.export.StemExporter
+import com.eimemes.jaila.jaila
+import com.eimemes.jaila.service.JobRepository
+import com.eimemes.jaila.service.JobState
+import com.eimemes.jaila.service.SeparationService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import kotlin.math.max
+
+data class Playing(val key: String, val progress: Float, val isPlaying: Boolean)
+
+class JailaViewModel(app: Application) : AndroidViewModel(app) {
+    private val ctx get() = getApplication<Application>()
+    private val settings = ctx.jaila.settings
+    private val store = ctx.jaila.library
+
+    val library = store.entries
+    val job = JobRepository.state
+    val haptics = settings.haptics
+    val neuralEngine = settings.neuralEngine
+    val messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    private val _open = MutableStateFlow<LibraryEntry?>(null)
+    val openEntry = _open.asStateFlow()
+
+    private val _playing = MutableStateFlow<Playing?>(null)
+    val playing = _playing.asStateFlow()
+    private var player: MediaPlayer? = null
+    private var ticker: Job? = null
+
+    // ---- job control -------------------------------------------------------
+    fun startJob(uri: Uri) {
+        if (JobRepository.state.value is JobState.Running) return
+        releasePlayer()
+        runCatching {
+            ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val title = displayName(uri)
+        JobRepository.state.value = JobState.Running(title, "Starting", 0f, null)
+        val i = Intent(ctx, SeparationService::class.java)
+            .setAction(SeparationService.ACTION_START)
+            .setData(uri)
+            .putExtra(SeparationService.EXTRA_TITLE, title)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        ContextCompat.startForegroundService(ctx, i)
+    }
+
+    fun cancel() { JobRepository.cancelRequested = true }
+    fun consumeJob() { JobRepository.state.value = JobState.Idle }
+
+    private fun displayName(uri: Uri): String {
+        var name: String? = null
+        ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) name = it.getString(0)
+        }
+        return (name ?: "Song").substringBeforeLast('.')
+    }
+
+    // ---- navigation --------------------------------------------------------
+    fun open(e: LibraryEntry) { _open.value = e }
+    fun close() { _open.value = null }
+
+    fun delete(e: LibraryEntry) {
+        if (_playing.value?.key?.startsWith(e.id) == true) releasePlayer()
+        if (_open.value?.id == e.id) _open.value = null
+        store.remove(e.id)
+    }
+
+    // ---- playback ----------------------------------------------------------
+    fun toggle(e: LibraryEntry, stem: Stem) {
+        val key = "${e.id}:${stem.name}"
+        val cur = _playing.value
+        val p = player
+        if (cur != null && cur.key == key && p != null) {
+            if (p.isPlaying) { p.pause(); _playing.value = cur.copy(isPlaying = false) }
+            else { p.start(); _playing.value = cur.copy(isPlaying = true) }
+            return
+        }
+        releasePlayer()
+        val f = store.stemFile(e.id, stem)
+        try {
+            val mp = MediaPlayer()
+            mp.setDataSource(f.absolutePath)
+            mp.setOnCompletionListener { releasePlayer() }
+            mp.prepare()
+            mp.start()
+            player = mp
+            _playing.value = Playing(key, 0f, true)
+            ticker = viewModelScope.launch {
+                while (isActive) {
+                    val pl = player ?: break
+                    _playing.value = Playing(key, pl.currentPosition.toFloat() / max(1, pl.duration), pl.isPlaying)
+                    delay(100)
+                }
+            }
+        } catch (t: Throwable) {
+            releasePlayer()
+            messages.tryEmit("Can't play this file")
+        }
+    }
+
+    private fun releasePlayer() {
+        ticker?.cancel(); ticker = null
+        runCatching { player?.release() }
+        player = null
+        _playing.value = null
+    }
+
+    override fun onCleared() { releasePlayer() }
+
+    // ---- export ------------------------------------------------------------
+    fun save(e: LibraryEntry, stem: Stem) = viewModelScope.launch {
+        val label = if (stem == Stem.Vocals) "Vocals" else "Instrumental"
+        val ok = withContext(Dispatchers.IO) {
+            StemExporter.saveToMusic(ctx, store.stemFile(e.id, stem), "${e.title} ($label).wav")
+        }
+        messages.tryEmit(if (ok) "$label saved to Music/Jaila" else "Save failed")
+    }
+
+    fun saveBoth(e: LibraryEntry) = viewModelScope.launch {
+        val ok = withContext(Dispatchers.IO) {
+            StemExporter.saveToMusic(ctx, store.stemFile(e.id, Stem.Vocals), "${e.title} (Vocals).wav") &&
+                StemExporter.saveToMusic(ctx, store.stemFile(e.id, Stem.Instrumental), "${e.title} (Instrumental).wav")
+        }
+        messages.tryEmit(if (ok) "Both stems saved to Music/Jaila" else "Save failed")
+    }
+
+    // ---- settings / storage ------------------------------------------------
+    fun setHaptics(v: Boolean) = settings.setHaptics(v)
+    fun setNeuralEngine(v: Boolean) = settings.setNeuralEngine(v)
+
+    fun cacheBytes(): Long = ctx.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+    fun clearCache() {
+        ctx.cacheDir.listFiles()?.forEach { f: File -> f.deleteRecursively() }
+    }
+}
