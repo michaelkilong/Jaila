@@ -1,0 +1,10 @@
+{
+  "model": "vocals.onnx",
+  "target": "vocals",
+  "n_fft": 6144,
+  "hop": 1024,
+  "dim_f": 3072,
+  "dim_t": 256,
+  "compensate": 1.0,
+  "sample_rate": 44100
+}
