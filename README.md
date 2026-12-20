@@ -1,1 +1,57 @@
-# Jaila
+# Jaila.Ai (Android)
+
+Remove vocals from any song, fully on-device. No internet permission, no accounts, no analytics.
+
+## Structure
+
+```
+Jaila/
+├── settings.gradle.kts, build.gradle.kts, gradle.properties
+├── .github/workflows/android.yml      CI: fetch model -> build APK -> artifact (+ release on tags)
+├── tools/inspect_model.py             print ONNX input/output shapes
+└── app/
+    ├── build.gradle.kts
+    └── src/main/
+        ├── AndroidManifest.xml
+        ├── assets/models/model.json   model contract (n_fft, hop, dim_f, dim_t ...)
+        ├── res/                       theme, adaptive icon, notification icon
+        └── java/com/eimemes/jaila/
+            ├── MainActivity.kt, JailaApp.kt
+            ├── audio/       AudioDecoder (MediaCodec + resample), Fft, Stft, PcmFile, WavWriter
+            ├── separation/  ModelConfig/ModelStore, OnnxSeparator (NNAPI->CPU), SeparationPipeline
+            ├── service/     SeparationService (foreground), JobState/JobRepository
+            ├── data/        Settings (SharedPreferences), Library (JSON file)
+            ├── export/      StemExporter (MediaStore -> Music/Jaila)
+            └── ui/          Home, Result, Stems, About, Settings, components, ViewModel
+```
+
+## Pipeline
+
+pick file -> MediaCodec decode -> 44.1 kHz stereo PCM temp file -> windows of `hop*(dim_t-1)` samples
+-> STFT -> ONNX model -> iSTFT -> trim `n_fft/2` each side -> write vocals.wav + instrumental.wav
+(instrumental = mix - vocals). Memory stays flat; progress, cancel and a wake lock run in a foreground service.
+
+## Model (required, not in git)
+
+The app needs an MDX-Net style 2-stem ONNX model: input and output `[1, 4, dim_f, dim_t]`
+(L real, L imag, R real, R imag). Put its numbers in `app/src/main/assets/models/model.json`
+(`python tools/inspect_model.py vocals.onnx` prints dim_f / dim_t; n_fft and hop come from the model's
+source parameters). If the model outputs the instrumental, set `"target": "instrumental"`.
+
+Check the licence of the weights allows redistribution inside an app before you ship.
+
+Give CI the model in ONE of two ways (repo Settings -> Secrets and variables -> Actions -> Variables):
+
+- `MODEL_RELEASE_TAG`: upload `vocals.onnx` as an asset of a GitHub Release in this repo, set the tag name. Works for private repos and big files from a phone browser.
+- `MODEL_URL`: a direct https link to the file (optional `MODEL_SHA256`).
+
+## Build on GitHub
+
+Push to `main` (or Actions -> Android CI -> Run workflow). Download the APK from the run's
+**Artifacts**. Tag `v0.1.0` to publish it as a Release.
+
+## Not in v1 (shown in the mockups)
+
+Format picker (WAV only), sample-rate picker (44.1 kHz), Quality tiers, Auto-delete source,
+Theme switch, MP3/FLAC export, overlap-add for higher quality. Saving goes to Music/Jaila
+(visible in the Files app) instead of a folder picker.
