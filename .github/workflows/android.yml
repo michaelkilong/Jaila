@@ -51,8 +51,11 @@ jobs:
             echo "::warning::No model provided. The APK will build but the app will say the model is missing."
           fi
 
+      # Set the repo variable ENABLE_MP3 to "true" to build with MP3 export (adds the LAME library, LGPL).
       - name: Build debug APK
-        run: gradle :app:assembleDebug --stacktrace
+        env:
+          ENABLE_MP3: ${{ vars.ENABLE_MP3 }}
+        run: gradle :app:assembleDebug --stacktrace -Pmp3="$ENABLE_MP3"
 
       - uses: actions/upload-artifact@v4
         with:

@@ -9,7 +9,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eimemes.jaila.data.LibraryEntry
+import com.eimemes.jaila.data.OutputFormat
 import com.eimemes.jaila.data.Stem
+import com.eimemes.jaila.data.ThemeMode
 import com.eimemes.jaila.export.StemExporter
 import com.eimemes.jaila.jaila
 import com.eimemes.jaila.service.JobRepository
@@ -38,6 +40,9 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
     val job = JobRepository.state
     val haptics = settings.haptics
     val neuralEngine = settings.neuralEngine
+    val theme = settings.theme
+    val format = settings.format
+    val mp3Kbps = settings.mp3Kbps
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
     private val _open = MutableStateFlow<LibraryEntry?>(null)
@@ -129,25 +134,29 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() { releasePlayer() }
 
     // ---- export ------------------------------------------------------------
+    private fun label(stem: Stem) = if (stem == Stem.Vocals) "Vocals" else "Instrumental"
+
+    private fun exportOne(e: LibraryEntry, stem: Stem): Boolean =
+        StemExporter.export(ctx, store.stemFile(e.id, stem), "${e.title} (${label(stem)})", format.value, mp3Kbps.value)
+
     fun save(e: LibraryEntry, stem: Stem) = viewModelScope.launch {
-        val label = if (stem == Stem.Vocals) "Vocals" else "Instrumental"
-        val ok = withContext(Dispatchers.IO) {
-            StemExporter.saveToMusic(ctx, store.stemFile(e.id, stem), "${e.title} ($label).wav")
-        }
-        messages.tryEmit(if (ok) "$label saved to Music/Jaila" else "Save failed")
+        messages.tryEmit("Saving ${label(stem)}…")
+        val ok = withContext(Dispatchers.IO) { exportOne(e, stem) }
+        messages.tryEmit(if (ok) "${label(stem)} saved as ${format.value.label} in Music/Jaila" else "Save failed")
     }
 
     fun saveBoth(e: LibraryEntry) = viewModelScope.launch {
-        val ok = withContext(Dispatchers.IO) {
-            StemExporter.saveToMusic(ctx, store.stemFile(e.id, Stem.Vocals), "${e.title} (Vocals).wav") &&
-                StemExporter.saveToMusic(ctx, store.stemFile(e.id, Stem.Instrumental), "${e.title} (Instrumental).wav")
-        }
-        messages.tryEmit(if (ok) "Both stems saved to Music/Jaila" else "Save failed")
+        messages.tryEmit("Saving both stems…")
+        val ok = withContext(Dispatchers.IO) { exportOne(e, Stem.Vocals) && exportOne(e, Stem.Instrumental) }
+        messages.tryEmit(if (ok) "Both stems saved as ${format.value.label} in Music/Jaila" else "Save failed")
     }
 
     // ---- settings / storage ------------------------------------------------
     fun setHaptics(v: Boolean) = settings.setHaptics(v)
     fun setNeuralEngine(v: Boolean) = settings.setNeuralEngine(v)
+    fun setTheme(v: ThemeMode) = settings.setTheme(v)
+    fun setFormat(v: OutputFormat) = settings.setFormat(v)
+    fun setMp3Kbps(v: Int) = settings.setMp3Kbps(v)
 
     fun cacheBytes(): Long = ctx.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 

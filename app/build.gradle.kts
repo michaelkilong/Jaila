@@ -4,6 +4,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// MP3 export needs the LAME library (LGPL). It is OFF unless the build is run with -Pmp3=true
+// (the CI workflow does this when the repo variable ENABLE_MP3 is set to "true").
+val mp3Enabled = (project.findProperty("mp3") as String?) == "true"
+
 android {
     namespace = "com.eimemes.jaila"
     compileSdk = 35
@@ -12,10 +16,11 @@ android {
         applicationId = "com.eimemes.jaila"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         // ONNX Runtime ships every ABI; arm64 only keeps the APK small.
         ndk { abiFilters += listOf("arm64-v8a") }
+        buildConfigField("boolean", "MP3_ENABLED", mp3Enabled.toString())
     }
 
     buildTypes {
@@ -32,7 +37,17 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    // Real MP3 encoder when enabled, a harmless stub otherwise.
+    sourceSets {
+        getByName("main") {
+            java.srcDir(if (mp3Enabled) "src/mp3/java" else "src/nomp3/java")
+        }
+    }
 
     // The .onnx must stay uncompressed so it can be mapped/copied fast.
     androidResources { noCompress += listOf("onnx") }
@@ -53,4 +68,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.19.2")
+    if (mp3Enabled) {
+        implementation("com.github.axet:lame:1.0.9")
+    }
 }

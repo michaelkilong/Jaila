@@ -42,8 +42,10 @@ enum class Tab(val label: String, val icon: ImageVector) {
 @Composable
 fun JailaRoot(vm: JailaViewModel) {
     val ctx = LocalContext.current
+    val p = JColors
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
     val open by vm.openEntry.collectAsStateWithLifecycle()
     val job by vm.job.collectAsStateWithLifecycle()
     val haptic = rememberHaptic(vm)
@@ -70,17 +72,22 @@ fun JailaRoot(vm: JailaViewModel) {
         }
     }
 
+    if (showLicenses) {
+        BackHandler { showLicenses = false }
+        LicensesScreen(onBack = { showLicenses = false })
+        return
+    }
     if (showSettings) {
         BackHandler { showSettings = false }
-        SettingsScreen(vm, onDone = { showSettings = false })
+        SettingsScreen(vm, onDone = { showSettings = false }, onLicenses = { showLicenses = true })
         return
     }
     if (open != null) BackHandler { vm.close() }
 
     Scaffold(
-        containerColor = JColors.Bg,
+        containerColor = p.Bg,
         bottomBar = {
-            NavigationBar(containerColor = JColors.Card) {
+            NavigationBar(containerColor = p.Card) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
@@ -88,9 +95,9 @@ fun JailaRoot(vm: JailaViewModel) {
                         icon = { Icon(t.icon, t.label) },
                         label = { Text(t.label) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = JColors.Accent, selectedTextColor = JColors.Accent,
-                            unselectedIconColor = JColors.Sub, unselectedTextColor = JColors.Sub,
-                            indicatorColor = JColors.Card,
+                            selectedIconColor = p.Accent, selectedTextColor = p.Accent,
+                            unselectedIconColor = p.Sub, unselectedTextColor = p.Sub,
+                            indicatorColor = p.Card,
                         ),
                     )
                 }
@@ -103,7 +110,7 @@ fun JailaRoot(vm: JailaViewModel) {
                 e != null -> ResultScreen(vm, e)
                 tab == Tab.Home -> HomeScreen(vm, onPick = { picker.launch(arrayOf("audio/*")) }, onSettings = { showSettings = true })
                 tab == Tab.Stems -> StemsScreen(vm)
-                else -> AboutScreen()
+                else -> AboutScreen(onLicenses = { showLicenses = true })
             }
         }
     }
