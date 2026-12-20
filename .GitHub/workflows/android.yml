@@ -1,0 +1,67 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      # The model is NOT stored in git. Provide it with ONE of:
+      #   a) repo variable MODEL_URL  (direct https link to vocals.onnx), optional MODEL_SHA256
+      #   b) repo variable MODEL_RELEASE_TAG (a GitHub Release in THIS repo holding vocals.onnx)
+      - name: Fetch model
+        env:
+          MODEL_URL: ${{ vars.MODEL_URL }}
+          MODEL_SHA256: ${{ vars.MODEL_SHA256 }}
+          MODEL_RELEASE_TAG: ${{ vars.MODEL_RELEASE_TAG }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DIR=app/src/main/assets/models
+          mkdir -p "$DIR"
+          if [ -n "$MODEL_RELEASE_TAG" ]; then
+            gh release download "$MODEL_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" -p vocals.onnx -D "$DIR" --clobber
+          elif [ -n "$MODEL_URL" ]; then
+            curl -fL --retry 3 "$MODEL_URL" -o "$DIR/vocals.onnx"
+          fi
+          if [ -f "$DIR/vocals.onnx" ]; then
+            ls -lh "$DIR/vocals.onnx"
+            if [ -n "$MODEL_SHA256" ]; then
+              echo "$MODEL_SHA256  $DIR/vocals.onnx" | sha256sum -c -
+            fi
+          else
+            echo "::warning::No model provided. The APK will build but the app will say the model is missing."
+          fi
+
+      - name: Build debug APK
+        run: gradle :app:assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jaila-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Publish release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: app/build/outputs/apk/debug/*.apk
+          
