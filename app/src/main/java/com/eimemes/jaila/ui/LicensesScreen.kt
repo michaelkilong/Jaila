@@ -87,33 +87,33 @@ fun LicensesScreen(onBack: () -> Unit) {
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Licenses", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = p.Text)
-            Text("Done", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = p.Accent, modifier = Modifier.clickable { onBack() })
+            Text("Licenses", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = p.Text)
+            Text("Done", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = p.Accent, modifier = Modifier.clickable { onBack() })
         }
         HorizontalDivider(color = p.Line)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp)) {
             Text(
                 "Jaila is built on these open source projects. Tap one to read its licence.",
-                color = p.Sub, fontSize = 16.sp, lineHeight = 22.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                color = p.Sub, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             )
             Spacer(Modifier.height(12.dp))
             libs.forEach { lib ->
                 val open = expanded == lib.name
                 Column(
-                    Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(20.dp)).background(p.Card)
-                        .clickable { expanded = if (open) null else lib.name }.padding(18.dp),
+                    Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(14.dp)).background(p.Card)
+                        .clickable { expanded = if (open) null else lib.name }.padding(16.dp),
                 ) {
-                    Text(lib.name, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = p.Text)
+                    Text(lib.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = p.Text)
                     Spacer(Modifier.height(2.dp))
-                    Text(lib.license, fontSize = 15.sp, color = p.Accent)
+                    Text(lib.license, fontSize = 13.sp, color = p.Accent)
                     if (open) {
                         Spacer(Modifier.height(10.dp))
-                        Text(lib.holder, fontSize = 14.sp, color = p.Sub)
+                        Text(lib.holder, fontSize = 12.sp, color = p.Sub)
                         Spacer(Modifier.height(8.dp))
-                        Text(lib.text, fontSize = 13.sp, color = p.Sub, lineHeight = 18.sp)
+                        Text(lib.text, fontSize = 12.sp, color = p.Sub, lineHeight = 16.sp)
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            lib.url, fontSize = 14.sp, color = p.Accent,
+                            lib.url, fontSize = 12.sp, color = p.Accent,
                             modifier = Modifier.clickable { runCatching { uri.openUri(lib.url) } },
                         )
                     }

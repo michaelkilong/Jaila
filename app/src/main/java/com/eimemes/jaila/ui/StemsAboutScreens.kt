@@ -47,29 +47,29 @@ fun StemsScreen(vm: JailaViewModel) {
     val haptic = rememberHaptic(vm)
     val p = JColors
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(16.dp))
-        Text("Stems", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = p.Text)
+        Text("Stems", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.Text)
         Spacer(Modifier.height(20.dp))
         if (library.isEmpty()) {
-            Text("Nothing here yet. Separate a song from Home and it will be kept here.", color = p.Sub, fontSize = 17.sp)
+            Text("Nothing here yet. Separate a song from Home and it will be kept here.", color = p.Sub, fontSize = 14.sp)
         }
         library.forEach { e ->
             val isPlaying = playing?.key == "${e.id}:${Stem.Instrumental.name}" && playing?.isPlaying == true
             Row(
-                Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(20.dp)).background(p.Card)
+                Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(14.dp)).background(p.Card)
                     .clickable { haptic(); vm.open(e) }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Tile(Icons.Rounded.MusicNote, p.AccentDim, p.Accent, size = 48.dp, iconSize = 22.dp, radius = 12.dp)
+                Tile(Icons.Rounded.MusicNote, p.AccentDim, p.Sub, iconSize = 22.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text(e.title, fontSize = 18.sp, color = p.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(e.title, fontSize = 16.sp, color = p.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         "${formatTime(e.durationSec)} · ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(e.createdAt))}",
-                        fontSize = 14.sp, color = p.Sub,
+                        fontSize = 12.sp, color = p.Sub,
                     )
                 }
-                PlayButton(isPlaying, 40.dp, p.Accent, filled = false) { haptic(); vm.toggle(e, Stem.Instrumental) }
+                PlayButton(isPlaying, 36.dp, p.Accent, filled = false) { haptic(); vm.toggle(e, Stem.Instrumental) }
                 Icon(
                     Icons.Rounded.Delete, "Delete", tint = p.Sub,
                     modifier = Modifier.clickable { toDelete = e }.padding(start = 14.dp, end = 4.dp),
@@ -93,35 +93,35 @@ fun StemsScreen(vm: JailaViewModel) {
 @Composable
 fun AboutScreen(onLicenses: () -> Unit) {
     val p = JColors
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(16.dp))
-        Text("About", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = p.Text)
+        Text("About", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.Text)
         Spacer(Modifier.height(20.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(p.Card).padding(20.dp)) {
-            Text("Jaila.Ai", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = p.Text)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card).padding(16.dp)) {
+            Text("Jaila.Ai", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = p.Text)
             Spacer(Modifier.height(8.dp))
             Text(
                 "Splits any song into vocals and instrumental using a neural network that runs entirely on your phone. " +
                     "This app has no internet permission, so your audio cannot leave the device.",
-                color = p.Sub, fontSize = 16.sp, lineHeight = 22.sp,
+                color = p.Sub, fontSize = 14.sp, lineHeight = 20.sp,
             )
         }
         Spacer(Modifier.height(16.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(p.Card).padding(20.dp)) {
-            Text("How it works", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = p.Text)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card).padding(16.dp)) {
+            Text("How it works", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = p.Text)
             Spacer(Modifier.height(8.dp))
             Text(
                 "Your song is decoded, cut into short windows, passed through an ONNX Runtime model and stitched " +
                     "back together. Stems are kept as WAV inside the app and converted to your chosen format when you save them to Music/Jaila.",
-                color = p.Sub, fontSize = 16.sp, lineHeight = 22.sp,
+                color = p.Sub, fontSize = 14.sp, lineHeight = 20.sp,
             )
         }
         Spacer(Modifier.height(16.dp))
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(p.Card).clickable(onClick = onLicenses).padding(20.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card).clickable(onClick = onLicenses).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("Open source licenses", fontSize = 18.sp, color = p.Text)
+            Text("Open source licenses", fontSize = 16.sp, color = p.Text)
             Icon(Icons.Rounded.ChevronRight, null, tint = p.Sub)
         }
         Spacer(Modifier.height(24.dp))

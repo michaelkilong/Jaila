@@ -120,12 +120,10 @@ fun rememberHaptic(vm: JailaViewModel): () -> Unit {
     return { if (on) h.performHapticFeedback(HapticFeedbackType.LongPress) }
 }
 
+/** Bare icon, no background tile. (bg/size/radius kept so old call sites keep compiling.) */
 @Composable
 fun Tile(icon: ImageVector, bg: Color, tint: Color, size: Dp = 56.dp, iconSize: Dp = 26.dp, radius: Dp = 16.dp) {
-    Box(
-        Modifier.size(size).clip(RoundedCornerShape(radius)).background(bg),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, null, tint = tint, modifier = Modifier.size(iconSize)) }
+    Icon(icon, null, tint = tint, modifier = Modifier.size(iconSize))
 }
 
 @Composable

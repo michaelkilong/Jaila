@@ -10,7 +10,10 @@ import java.nio.FloatBuffer
 import kotlin.math.max
 
 /** Wraps an ONNX Runtime session. Tries NNAPI first (the "Neural Engine" toggle), falls back to CPU. */
-class OnnxSeparator(ctx: Context, private val cfg: ModelConfig, useNnapi: Boolean) : AutoCloseable {
+class OnnxSeparator(private val ctx: Context, private val cfg: ModelConfig, useNnapi: Boolean) : AutoCloseable {
+    private val isLowRam: Boolean = (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).let { am ->
+        am.isLowRamDevice || android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.totalMem < 3_500_000_000L
+    }
     private val env = OrtEnvironment.getEnvironment()
     private val modelFile: File = ModelStore.ensureModel(ctx, cfg)
     private var session: OrtSession
@@ -30,8 +33,14 @@ class OnnxSeparator(ctx: Context, private val cfg: ModelConfig, useNnapi: Boolea
 
     private fun build(nnapi: Boolean): OrtSession {
         val o = OrtSession.SessionOptions()
-        o.setIntraOpNumThreads(max(2, Runtime.getRuntime().availableProcessors() - 1))
-        o.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+        val lowRam = isLowRam
+        o.setIntraOpNumThreads(if (lowRam) 2 else max(2, Runtime.getRuntime().availableProcessors() - 1))
+        // Full graph optimisation makes a second copy of the model in RAM; skip it on small devices.
+        o.setOptimizationLevel(if (lowRam) OrtSession.SessionOptions.OptLevel.NO_OPT else OrtSession.SessionOptions.OptLevel.ALL_OPT)
+        if (lowRam) {
+            o.setMemoryPatternOptimization(false)
+            o.setCPUArenaAllocator(false)
+        }
         if (nnapi) o.addNnapi()
         return env.createSession(modelFile.absolutePath, o)
     }

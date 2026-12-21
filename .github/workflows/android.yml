@@ -39,8 +39,10 @@ jobs:
           mkdir -p "$DIR"
           if [ -n "$MODEL_RELEASE_TAG" ]; then
             gh release download "$MODEL_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" -p vocals.onnx -D "$DIR" --clobber
-          elif [ -n "$MODEL_URL" ]; then
-            curl -fL --retry 3 "$MODEL_URL" -o "$DIR/vocals.onnx"
+          else
+            # Default: the small UVR-MDX-NET model (30 MB, fits 2 GB phones). Override with the MODEL_URL variable.
+            URL="${MODEL_URL:-https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/UVR_MDXNET_9482.onnx}"
+            curl -fL --retry 3 "$URL" -o "$DIR/vocals.onnx"
           fi
           if [ -f "$DIR/vocals.onnx" ]; then
             ls -lh "$DIR/vocals.onnx"

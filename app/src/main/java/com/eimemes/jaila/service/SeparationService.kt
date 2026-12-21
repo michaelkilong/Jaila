@@ -19,6 +19,7 @@ import com.eimemes.jaila.audio.AudioDecoder
 import com.eimemes.jaila.audio.PcmFile
 import com.eimemes.jaila.data.LibraryEntry
 import com.eimemes.jaila.data.Stem
+import com.eimemes.jaila.data.CrashGuard
 import com.eimemes.jaila.jaila
 import com.eimemes.jaila.separation.ModelStore
 import com.eimemes.jaila.separation.OnnxSeparator
@@ -75,9 +76,11 @@ class SeparationService : Service() {
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jaila:job")
         try {
             wl.acquire(60 * 60 * 1000L)
+            CrashGuard.begin(this)
             JobRepository.cancelRequested = false
             val cfg = ModelStore.loadConfig(this)
 
+            CrashGuard.stage(this, "Decoding audio")
             update(title, "Decoding audio", 0f, null)
             AudioDecoder.decodeToPcm(
                 this, uri, tmp, cfg.sampleRate,
@@ -85,8 +88,10 @@ class SeparationService : Service() {
                 { JobRepository.cancelRequested },
             )
 
+            CrashGuard.stage(this, "Loading model (${if (app.settings.neuralEngine.value) "Neural Engine" else "CPU"})")
             update(title, "Loading model", 0.08f, null)
             val entry = OnnxSeparator(this, cfg, app.settings.neuralEngine.value).use { sep ->
+                CrashGuard.stage(this, "Separating (${sep.accelerator})")
                 PcmFile(tmp).use { pcm ->
                     val out = SeparationPipeline(cfg, sep).run(
                         pcm,
@@ -108,6 +113,7 @@ class SeparationService : Service() {
             outDir.deleteRecursively()
             JobRepository.state.value = JobState.Failed(t.message ?: t.javaClass.simpleName)
         } finally {
+            CrashGuard.end(this)
             tmp.delete()
             if (wl.isHeld) wl.release()
             stopForeground(STOP_FOREGROUND_REMOVE)

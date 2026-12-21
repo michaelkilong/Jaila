@@ -55,3 +55,23 @@ Push to `main` (or Actions -> Android CI -> Run workflow). Download the APK from
 Format picker (WAV only), sample-rate picker (44.1 kHz), Quality tiers, Auto-delete source,
 Theme switch, MP3/FLAC export, overlap-add for higher quality. Saving goes to Music/Jaila
 (visible in the Files app) instead of a folder picker.
+
+## v0.2
+
+- **Theme**: System / Dark / Light (Settings → Appearance).
+- **Output format**: WAV, M4A (AAC, built in), MP3 (optional, LAME).
+  MP3 is off by default. Set repo variable `ENABLE_MP3` = `true` (Settings → Variables → Actions) to build it in.
+  LAME is LGPL-3.0; the in-app licence screen lists it automatically when enabled.
+- **Open source licences**: About → Open source licenses.
+- **Low-RAM devices (2 GB)**: if loading the model crashes, turn off Neural Engine, or use the smaller
+  `UVR_MDXNET_9482.onnx` model (set `MODEL_URL` and edit `model.json`: n_fft 4096, hop 1024, dim_f 2048, dim_t 256).
+
+## v0.3
+
+- Compact native-style UI: bare icons (no coloured tiles), smaller type, 14 dp cards, ChatGPT-style grouped settings.
+- Animated splash (logo + Jaila.Ai slide up). Launcher icon has no background colour.
+- Crash guard: if a separation run is killed, the next launch shows why (Android exit reason, RAM, stage),
+  with a Copy button, and turns Neural Engine off.
+- Low-RAM devices (< 3.5 GB): ONNX Runtime uses 2 threads, no graph optimisation, no memory arena.
+- Default model is now UVR_MDXNET_9482 (30 MB). CI downloads it when the `MODEL_URL` variable is unset.
+  **Delete the old `MODEL_URL` / `MODEL_SHA256` variables** to use it.

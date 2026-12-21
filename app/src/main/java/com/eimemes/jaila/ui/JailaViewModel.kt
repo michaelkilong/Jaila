@@ -43,6 +43,8 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
     val theme = settings.theme
     val format = settings.format
     val mp3Kbps = settings.mp3Kbps
+    val crashReport = MutableStateFlow(ctx.jaila.crashReport)
+    fun dismissCrash() { ctx.jaila.crashReport = null; crashReport.value = null }
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
     private val _open = MutableStateFlow<LibraryEntry?>(null)
