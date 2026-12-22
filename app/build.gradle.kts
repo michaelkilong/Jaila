@@ -16,11 +16,21 @@ android {
         applicationId = "com.eimemes.jaila"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.3.1"
         // ONNX Runtime ships every ABI; arm64 only keeps the APK small.
         ndk { abiFilters += listOf("arm64-v8a") }
         buildConfigField("boolean", "MP3_ENABLED", mp3Enabled.toString())
+    }
+
+    // One fixed key for every build, so new APKs install over old ones (CI otherwise makes a fresh key each run).
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("jaila-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
