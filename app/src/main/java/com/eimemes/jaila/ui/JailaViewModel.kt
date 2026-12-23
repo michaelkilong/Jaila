@@ -8,8 +8,10 @@ import android.provider.OpenableColumns
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.eimemes.jaila.data.LargeModel
 import com.eimemes.jaila.data.LibraryEntry
 import com.eimemes.jaila.data.OutputFormat
+import com.eimemes.jaila.data.Reporter
 import com.eimemes.jaila.data.Stem
 import com.eimemes.jaila.data.ThemeMode
 import com.eimemes.jaila.export.StemExporter
@@ -45,6 +47,39 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
     val mp3Kbps = settings.mp3Kbps
     val crashReport = MutableStateFlow(ctx.jaila.crashReport)
     fun dismissCrash() { ctx.jaila.crashReport = null; crashReport.value = null }
+    val blending = settings.blending
+    val largeModel = settings.largeModel
+    fun setBlending(v: Boolean) = settings.setBlending(v)
+
+    /** null = not downloading, else percent. */
+    val download = MutableStateFlow<Int?>(null)
+
+    fun useStandardModel() = settings.setLargeModel(false)
+
+    fun useLargeModel() {
+        if (LargeModel.isReady(ctx)) { settings.setLargeModel(true); return }
+        if (download.value != null) return
+        download.value = 0
+        viewModelScope.launch {
+            runCatching { LargeModel.download(ctx) { download.value = it } }
+                .onSuccess { settings.setLargeModel(true); messages.tryEmit("Large model ready") }
+                .onFailure { messages.tryEmit("Download failed: ${it.message}") }
+            download.value = null
+        }
+    }
+
+    fun sendReport(kind: String, message: String, crash: String) {
+        val info = Reporter.deviceInfo(ctx, settings)
+        viewModelScope.launch {
+            if (Reporter.send(kind, message, info, crash)) {
+                messages.tryEmit("Sent. Thank you!")
+            } else {
+                runCatching { ctx.startActivity(Reporter.emailIntent(kind, message, info, crash)) }
+                    .onFailure { messages.tryEmit("Could not send. No email app found.") }
+            }
+        }
+    }
+
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
     private val _open = MutableStateFlow<LibraryEntry?>(null)

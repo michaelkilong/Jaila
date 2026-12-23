@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eimemes.jaila.data.LargeModel
 import com.eimemes.jaila.data.OutputFormat
 import com.eimemes.jaila.data.ThemeMode
 
@@ -65,6 +66,9 @@ fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit, onLicenses: () -> Uni
     val theme by vm.theme.collectAsStateWithLifecycle()
     val format by vm.format.collectAsStateWithLifecycle()
     val kbps by vm.mp3Kbps.collectAsStateWithLifecycle()
+    val blending by vm.blending.collectAsStateWithLifecycle()
+    val large by vm.largeModel.collectAsStateWithLifecycle()
+    val download by vm.download.collectAsStateWithLifecycle()
     var cacheBytes by remember { mutableLongStateOf(vm.cacheBytes()) }
     var dialog by remember { mutableStateOf<String?>(null) }
     val version = remember {
@@ -89,6 +93,20 @@ fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit, onLicenses: () -> Uni
                 }
             }
             Caption("Stems are separated at 44.1 kHz. They are converted to this format when you tap Download or Save both.")
+
+            Section("QUALITY") {
+                SettingRow(
+                    Icons.Rounded.Tune, "Model",
+                    value = download?.let { "Downloading $it%" } ?: if (large) "Large" else "Standard",
+                    onClick = { dialog = "model" },
+                )
+                Divider()
+                SettingRow(Icons.Rounded.GraphicEq, "Smooth blending", toggle = blending, onToggle = vm::setBlending)
+            }
+            Caption(
+                "Large gives cleaner vocals. It is a one-time ${LargeModel.SIZE_MB} MB download and is best on phones with 4 GB RAM or more. " +
+                    "Smooth blending reduces seams and takes about twice as long.",
+            )
 
             Section("PROCESSING") {
                 SettingRow(Icons.Rounded.Memory, "Neural Engine", toggle = neural, onToggle = vm::setNeuralEngine)
@@ -118,7 +136,7 @@ fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit, onLicenses: () -> Uni
                     Text("None. Everything stays on your device.", fontSize = 14.sp, color = p.Sub)
                 }
             }
-            Caption("Jaila has no analytics, no tracking, no accounts and no internet permission. Your audio never leaves your phone.")
+            Caption("No analytics, tracking or accounts. Your audio never leaves your phone. The internet is used only when you download the large model or send a report.")
 
             Section("ABOUT") {
                 SettingRow(Icons.Rounded.Tune, "Version", value = version)
@@ -130,6 +148,10 @@ fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit, onLicenses: () -> Uni
     }
 
     when (dialog) {
+        "model" -> ChoiceDialog(
+            "Model", listOf(false to "Standard (built in)", true to "Large (${LargeModel.SIZE_MB} MB download)"), large,
+            { if (it) vm.useLargeModel() else vm.useStandardModel() },
+        ) { dialog = null }
         "format" -> ChoiceDialog("Format", OutputFormat.available().map { it to it.label }, format, vm::setFormat) { dialog = null }
         "theme" -> ChoiceDialog("Theme", ThemeMode.entries.map { it to it.label }, theme, vm::setTheme) { dialog = null }
         "kbps" -> ChoiceDialog("MP3 quality", listOf(128, 192, 256, 320).map { it to "$it kbps" }, kbps, vm::setMp3Kbps) { dialog = null }

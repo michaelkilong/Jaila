@@ -1,6 +1,6 @@
 # Jaila.Ai (Android)
 
-Remove vocals from any song, fully on-device. No internet permission, no accounts, no analytics.
+Remove vocals from any song, fully on-device. No accounts, no analytics, audio is never uploaded.
 
 ## Structure
 
@@ -75,3 +75,29 @@ Theme switch, MP3/FLAC export, overlap-add for higher quality. Saving goes to Mu
 - Low-RAM devices (< 3.5 GB): ONNX Runtime uses 2 threads, no graph optimisation, no memory arena.
 - Default model is now UVR_MDXNET_9482 (30 MB). CI downloads it when the `MODEL_URL` variable is unset.
   **Delete the old `MODEL_URL` / `MODEL_SHA256` variables** to use it.
+
+## v0.4.0
+
+- Quality: optional large model (Voc_FT, downloaded in-app) and smooth blending (50% overlap).
+- Report a bug / Send feedback. New internet permission, used only for these and the model download.
+- New launcher icon and splash; APK is `jaila-ai.apk`.
+- Versioning: features bump the middle number, bug fixes the last one.
+
+### One-tap reports (optional; without it the app opens the user's email app)
+
+1. Sign up at resend.com with the email that should receive reports, and create an API key.
+2. In Vercel, import this repo as a new project with Root Directory `report-server`.
+3. Add environment variables `RESEND_API_KEY` and `REPORT_TO`, then deploy (redeploy if added later).
+4. In GitHub repo variables add `REPORT_URL` = `https://<your-project>.vercel.app/api/report`, then rebuild.
+
+## License
+
+Jaila.Ai is licensed under the **GNU Affero General Public License v3.0** (AGPL-3.0-only). See [LICENSE](LICENSE).
+
+Copyright (C) 2026 michaelkilong
+
+This program is distributed without any warranty; without even the implied warranty of merchantability
+or fitness for a particular purpose.
+
+Third-party libraries and model weights keep their own licenses (see About -> Open source licenses in the app).
+The license covers this project's code, not the songs you process.

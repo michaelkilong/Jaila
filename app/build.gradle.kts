@@ -16,11 +16,12 @@ android {
         applicationId = "com.eimemes.jaila"
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 6
+        versionName = "0.4.0"
         // ONNX Runtime ships every ABI; arm64 only keeps the APK small.
         ndk { abiFilters += listOf("arm64-v8a") }
         buildConfigField("boolean", "MP3_ENABLED", mp3Enabled.toString())
+        buildConfigField("String", "REPORT_URL", "\"${project.findProperty("reportUrl") ?: ""}\"")
     }
 
     // One fixed key for every build, so new APKs install over old ones (CI otherwise makes a fresh key each run).

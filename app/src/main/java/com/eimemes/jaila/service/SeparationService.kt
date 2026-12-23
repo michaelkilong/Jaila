@@ -20,6 +20,7 @@ import com.eimemes.jaila.audio.PcmFile
 import com.eimemes.jaila.data.LibraryEntry
 import com.eimemes.jaila.data.Stem
 import com.eimemes.jaila.data.CrashGuard
+import com.eimemes.jaila.data.LargeModel
 import com.eimemes.jaila.jaila
 import com.eimemes.jaila.separation.ModelStore
 import com.eimemes.jaila.separation.OnnxSeparator
@@ -78,7 +79,8 @@ class SeparationService : Service() {
             wl.acquire(60 * 60 * 1000L)
             CrashGuard.begin(this)
             JobRepository.cancelRequested = false
-            val cfg = ModelStore.loadConfig(this)
+            val cfg = if (app.settings.largeModel.value && LargeModel.isReady(this)) LargeModel.config
+                else ModelStore.loadConfig(this)
 
             CrashGuard.stage(this, "Decoding audio")
             update(title, "Decoding audio", 0f, null)
@@ -93,7 +95,7 @@ class SeparationService : Service() {
             val entry = OnnxSeparator(this, cfg, app.settings.neuralEngine.value).use { sep ->
                 CrashGuard.stage(this, "Separating (${sep.accelerator})")
                 PcmFile(tmp).use { pcm ->
-                    val out = SeparationPipeline(cfg, sep).run(
+                    val out = SeparationPipeline(cfg, sep, app.settings.blending.value).run(
                         pcm,
                         app.library.stemFile(id, Stem.Vocals),
                         app.library.stemFile(id, Stem.Instrumental),

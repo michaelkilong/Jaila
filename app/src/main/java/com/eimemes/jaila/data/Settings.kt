@@ -34,6 +34,11 @@ class Settings(ctx: Context) {
     )
     val mp3Kbps = MutableStateFlow(sp.getInt("mp3_kbps", 192))
 
+    val blending = MutableStateFlow(sp.getBoolean("blending", false))
+    val largeModel = MutableStateFlow(sp.getBoolean("large_model", false))
+    fun setBlending(v: Boolean) { sp.edit().putBoolean("blending", v).apply(); blending.value = v }
+    fun setLargeModel(v: Boolean) { sp.edit().putBoolean("large_model", v).apply(); largeModel.value = v }
+
     fun setHaptics(v: Boolean) { sp.edit().putBoolean("haptics", v).apply(); haptics.value = v }
     fun setNeuralEngine(v: Boolean) { sp.edit().putBoolean("neural", v).apply(); neuralEngine.value = v }
     fun setTheme(v: ThemeMode) { sp.edit().putString("theme", v.name).apply(); theme.value = v }

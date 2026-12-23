@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -81,6 +82,8 @@ fun JailaRoot(vm: JailaViewModel) {
 
     val crash by vm.crashReport.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
+    var crashToSend by rememberSaveable { mutableStateOf<String?>(null) }
+    crashToSend?.let { ReportDialog(vm, "Bug", it) { crashToSend = null } }
     crash?.let { report ->
         AlertDialog(
             onDismissRequest = { vm.dismissCrash() },
@@ -88,13 +91,18 @@ fun JailaRoot(vm: JailaViewModel) {
             title = { Text("Last separation stopped", color = p.Text) },
             text = {
                 Text(
-                    "Neural Engine has been turned off. Copy this report if you want to share it.\n\n$report",
+                    "Neural Engine and the large model have been turned off.\n\n$report",
                     fontSize = 12.sp, color = p.Sub,
                 )
             },
-            confirmButton = { TextButton(onClick = { vm.dismissCrash() }) { Text("OK", color = p.Accent) } },
+            confirmButton = {
+                TextButton(onClick = { crashToSend = report; vm.dismissCrash() }) { Text("Send report", color = p.Accent) }
+            },
             dismissButton = {
-                TextButton(onClick = { clipboard.setText(AnnotatedString(report)) }) { Text("Copy", color = p.Accent) }
+                Row {
+                    TextButton(onClick = { clipboard.setText(AnnotatedString(report)) }) { Text("Copy", color = p.Sub) }
+                    TextButton(onClick = { vm.dismissCrash() }) { Text("Close", color = p.Sub) }
+                }
             },
         )
     }
@@ -137,7 +145,7 @@ fun JailaRoot(vm: JailaViewModel) {
                 e != null -> ResultScreen(vm, e)
                 tab == Tab.Home -> HomeScreen(vm, onPick = { picker.launch(arrayOf("audio/*")) }, onSettings = { showSettings = true })
                 tab == Tab.Stems -> StemsScreen(vm)
-                else -> AboutScreen(onLicenses = { showLicenses = true })
+                else -> AboutScreen(vm, onLicenses = { showLicenses = true })
             }
         }
     }

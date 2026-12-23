@@ -1,5 +1,6 @@
 package com.eimemes.jaila.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -91,8 +92,10 @@ fun StemsScreen(vm: JailaViewModel) {
 }
 
 @Composable
-fun AboutScreen(onLicenses: () -> Unit) {
+fun AboutScreen(vm: JailaViewModel, onLicenses: () -> Unit) {
     val p = JColors
+    var report by rememberSaveable { mutableStateOf<String?>(null) }
+    report?.let { ReportDialog(vm, it) { report = null } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(16.dp))
         Text("About", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.Text)
@@ -102,7 +105,7 @@ fun AboutScreen(onLicenses: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Text(
                 "Splits any song into vocals and instrumental using a neural network that runs entirely on your phone. " +
-                    "This app has no internet permission, so your audio cannot leave the device.",
+                    "Your audio is never uploaded. No accounts, no analytics, no tracking.",
                 color = p.Sub, fontSize = 14.sp, lineHeight = 20.sp,
             )
         }
@@ -115,6 +118,18 @@ fun AboutScreen(onLicenses: () -> Unit) {
                     "back together. Stems are kept as WAV inside the app and converted to your chosen format when you save them to Music/Jaila.",
                 color = p.Sub, fontSize = 14.sp, lineHeight = 20.sp,
             )
+        }
+        Spacer(Modifier.height(16.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card)) {
+            listOf("Bug" to "Report a bug", "Feedback" to "Send feedback").forEach { (kind, label) ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { report = kind }.padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(label, fontSize = 16.sp, color = p.Text)
+                    Icon(Icons.Rounded.ChevronRight, null, tint = p.Sub)
+                }
+            }
         }
         Spacer(Modifier.height(16.dp))
         Row(

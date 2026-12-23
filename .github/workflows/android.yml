@@ -57,15 +57,20 @@ jobs:
       - name: Build debug APK
         env:
           ENABLE_MP3: ${{ vars.ENABLE_MP3 }}
-        run: gradle :app:assembleDebug --stacktrace -Pmp3="$ENABLE_MP3"
+          REPORT_URL: ${{ vars.REPORT_URL }}
+        run: gradle :app:assembleDebug --stacktrace -Pmp3="$ENABLE_MP3" -PreportUrl="$REPORT_URL"
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk jaila-ai.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Jaila-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: jaila-ai
+          path: jaila-ai.apk
 
       - name: Publish release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/debug/*.apk
+          files: jaila-ai.apk
+          

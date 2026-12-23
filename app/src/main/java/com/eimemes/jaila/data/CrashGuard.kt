@@ -58,7 +58,10 @@ object CrashGuard {
             javaCrash.delete()
         }
         p.edit().putBoolean("running", false).commit()
-        if (died) settings.setNeuralEngine(false)
+        if (died) {
+            settings.setNeuralEngine(false)
+            settings.setLargeModel(false)
+        }
         return sb.toString().trim()
     }
 

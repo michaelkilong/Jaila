@@ -5,17 +5,23 @@ import com.eimemes.jaila.audio.Stft
 import com.eimemes.jaila.audio.WavWriter
 import java.io.File
 import java.util.concurrent.CancellationException
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.sin
 
 /**
  * Chunked MDX-Net style separation (same scheme as UVR): each window of chunkSize samples is
  * run through STFT -> model -> iSTFT, then trimmed by n_fft/2 on both sides so chunk edges
  * never reach the output. Memory stays flat: results stream straight into two WAV files.
  */
-class SeparationPipeline(private val cfg: ModelConfig, private val sep: OnnxSeparator) {
+class SeparationPipeline(
+    private val cfg: ModelConfig,
+    private val sep: OnnxSeparator,
+    private val blend: Boolean = false, // 50% overlapping windows, crossfaded: fewer seams, about 2x slower
+) {
 
     class Output(val durationSec: Float, val vocalPeaks: List<Float>, val instPeaks: List<Float>)
 
@@ -31,7 +37,13 @@ class SeparationPipeline(private val cfg: ModelConfig, private val sep: OnnxSepa
         val dimF = cfg.dimF
         val dimT = cfg.dimT
         val plane = dimF * dimT
-        val nChunks = max(1, ((total + gen - 1) / gen).toInt())
+        val step = if (blend) gen / 2 else gen
+        val nChunks = max(1, ((total + step - 1) / step).toInt())
+        // sin^2 weights at 50% overlap always add up to 1
+        val weight = FloatArray(gen) { j ->
+            if (blend) sin(PI * (j + 0.5) / gen).pow(2).toFloat() else 1f
+        }
+        val accL = FloatArray(gen); val accR = FloatArray(gen); val accW = FloatArray(gen)
         val stft = Stft(cfg.nFft, cfg.hop)
         val targetIsVocals = cfg.target == "vocals"
 
@@ -51,7 +63,7 @@ class SeparationPipeline(private val cfg: ModelConfig, private val sep: OnnxSepa
             WavWriter(instOut, cfg.sampleRate).use { iw ->
                 for (i in 0 until nChunks) {
                     if (cancelled()) throw CancellationException("cancelled")
-                    val start = i.toLong() * gen
+                    val start = i.toLong() * step
                     pcm.read(start - trim, chunk, l, r)
 
                     stft.forward(l, dimF, dimT, input, 0, plane)
@@ -63,10 +75,17 @@ class SeparationPipeline(private val cfg: ModelConfig, private val sep: OnnxSepa
                     stft.inverse(out, 0, plane, dimF, dimT, chunk, ol)
                     stft.inverse(out, 2 * plane, 3 * plane, dimF, dimT, chunk, or)
 
-                    val n = min(gen.toLong(), total - start).toInt()
+                    for (j in 0 until gen) {
+                        accL[j] += ol[trim + j] * weight[j]
+                        accR[j] += or[trim + j] * weight[j]
+                        accW[j] += weight[j]
+                    }
+
+                    // the first `step` samples have now received every window that covers them
+                    val n = min(step.toLong(), total - start).toInt()
                     for (j in 0 until n) {
                         val m0 = l[trim + j]; val m1 = r[trim + j]
-                        val o0 = ol[trim + j]; val o1 = or[trim + j]
+                        val o0 = accL[j] / accW[j]; val o1 = accR[j] / accW[j]
                         if (targetIsVocals) {
                             vocL[j] = o0; vocR[j] = o1; insL[j] = m0 - o0; insR[j] = m1 - o1
                         } else {
@@ -78,6 +97,10 @@ class SeparationPipeline(private val cfg: ModelConfig, private val sep: OnnxSepa
                     }
                     vw.write(vocL, vocR, n)
                     iw.write(insL, insR, n)
+                    for (acc in arrayOf(accL, accR, accW)) {
+                        acc.copyInto(acc, 0, step, gen)
+                        acc.fill(0f, gen - step, gen)
+                    }
                     onProgress((i + 1f) / nChunks)
                 }
             }
