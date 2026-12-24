@@ -94,6 +94,7 @@ class SeparationService : Service() {
             update(title, "Loading model", 0.08f, null)
             val entry = OnnxSeparator(this, cfg, app.settings.neuralEngine.value).use { sep ->
                 CrashGuard.stage(this, "Separating (${sep.accelerator})")
+                update(title, "Separating", 0.1f, sep.accelerator)
                 PcmFile(tmp).use { pcm ->
                     val out = SeparationPipeline(cfg, sep, app.settings.blending.value).run(
                         pcm,

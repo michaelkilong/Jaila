@@ -91,7 +91,7 @@ fun JailaRoot(vm: JailaViewModel) {
             title = { Text("Last separation stopped", color = p.Text) },
             text = {
                 Text(
-                    "Neural Engine and the large model have been turned off.\n\n$report",
+                    "Neural Engine and the Advanced model have been turned off.\n\n$report",
                     fontSize = 12.sp, color = p.Sub,
                 )
             },

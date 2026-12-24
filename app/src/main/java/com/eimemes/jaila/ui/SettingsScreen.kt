@@ -97,14 +97,14 @@ fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit, onLicenses: () -> Uni
             Section("QUALITY") {
                 SettingRow(
                     Icons.Rounded.Tune, "Model",
-                    value = download?.let { "Downloading $it%" } ?: if (large) "Large" else "Standard",
+                    value = download?.let { "Downloading $it%" } ?: if (large) "Advanced" else "Standard",
                     onClick = { dialog = "model" },
                 )
                 Divider()
                 SettingRow(Icons.Rounded.GraphicEq, "Smooth blending", toggle = blending, onToggle = vm::setBlending)
             }
             Caption(
-                "Large gives cleaner vocals. It is a one-time ${LargeModel.SIZE_MB} MB download and is best on phones with 4 GB RAM or more. " +
+                "Advanced gives cleaner vocals. It is a one-time ${LargeModel.SIZE_MB} MB download and is best on phones with 4 GB RAM or more. " +
                     "Smooth blending reduces seams and takes about twice as long.",
             )
 
@@ -136,7 +136,7 @@ fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit, onLicenses: () -> Uni
                     Text("None. Everything stays on your device.", fontSize = 14.sp, color = p.Sub)
                 }
             }
-            Caption("No analytics, tracking or accounts. Your audio never leaves your phone. The internet is used only when you download the large model or send a report.")
+            Caption("No analytics, tracking or accounts. Your audio never leaves your phone. The internet is used only when you download the Advanced model or send a report.")
 
             Section("ABOUT") {
                 SettingRow(Icons.Rounded.Tune, "Version", value = version)
@@ -149,7 +149,7 @@ fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit, onLicenses: () -> Uni
 
     when (dialog) {
         "model" -> ChoiceDialog(
-            "Model", listOf(false to "Standard (built in)", true to "Large (${LargeModel.SIZE_MB} MB download)"), large,
+            "Model", listOf(false to "Standard (built in)", true to "Advanced (${LargeModel.SIZE_MB} MB download)"), large,
             { if (it) vm.useLargeModel() else vm.useStandardModel() },
         ) { dialog = null }
         "format" -> ChoiceDialog("Format", OutputFormat.available().map { it to it.label }, format, vm::setFormat) { dialog = null }
@@ -217,7 +217,7 @@ private fun SettingRow(
     val p = JColors
     val click = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).then(click).padding(horizontal = 16.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).then(click).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = p.Text, modifier = Modifier.size(22.dp))

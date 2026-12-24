@@ -123,23 +123,6 @@ private fun PickCard(onClick: () -> Unit) {
 }
 
 @Composable
-private fun RunningCard(j: JobState.Running, onCancel: () -> Unit) {
-    val p = JColors
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card).padding(16.dp)) {
-        Text(j.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = p.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height(4.dp))
-        Text("${j.stage} · ${(j.progress * 100).toInt()}%", color = p.Sub, fontSize = 13.sp)
-        Spacer(Modifier.height(14.dp))
-        LinearProgressIndicator(
-            progress = { j.progress }, color = p.Accent, trackColor = p.AccentDim,
-            modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
-        )
-        Spacer(Modifier.height(6.dp))
-        TextButton(onClick = onCancel) { Text("Cancel", color = p.Accent) }
-    }
-}
-
-@Composable
 private fun ErrorCard(msg: String, onDismiss: () -> Unit) {
     val p = JColors
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card).padding(16.dp)) {

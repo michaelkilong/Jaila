@@ -1,5 +1,8 @@
 package com.eimemes.jaila.ui
 
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,6 +71,9 @@ fun ResultScreen(vm: JailaViewModel, e: LibraryEntry) {
             peaks = e.vocalPeaks, meta = meta, download = "Download · ${format.label}",
             state = playing?.takeIf { it.key == "${e.id}:${Stem.Vocals.name}" },
             onPlay = { haptic(); vm.toggle(e, Stem.Vocals) },
+            durationSec = e.durationSec,
+            onSeek = { vm.seek(e, Stem.Vocals, it) },
+            onSkip = { haptic(); vm.skip(e, Stem.Vocals, it) },
             onDownload = { haptic(); vm.save(e, Stem.Vocals) },
         )
         Spacer(Modifier.height(16.dp))
@@ -77,6 +83,9 @@ fun ResultScreen(vm: JailaViewModel, e: LibraryEntry) {
             peaks = e.instPeaks, meta = meta, download = "Download · ${format.label}",
             state = playing?.takeIf { it.key == "${e.id}:${Stem.Instrumental.name}" },
             onPlay = { haptic(); vm.toggle(e, Stem.Instrumental) },
+            durationSec = e.durationSec,
+            onSeek = { vm.seek(e, Stem.Instrumental, it) },
+            onSkip = { haptic(); vm.skip(e, Stem.Instrumental, it) },
             onDownload = { haptic(); vm.save(e, Stem.Instrumental) },
         )
         Spacer(Modifier.height(20.dp))
@@ -97,6 +106,7 @@ fun ResultScreen(vm: JailaViewModel, e: LibraryEntry) {
 private fun StemCard(
     label: String, title: String, icon: ImageVector, accent: Color, dim: Color, waveDim: Color,
     peaks: List<Float>, meta: String, download: String, state: Playing?, onPlay: () -> Unit, onDownload: () -> Unit,
+    durationSec: Float, onSeek: (Float) -> Unit, onSkip: (Int) -> Unit,
 ) {
     val p = JColors
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card).padding(16.dp)) {
@@ -109,7 +119,17 @@ private fun StemCard(
             PlayButton(state?.isPlaying == true, 48.dp, accent, filled = true, onClick = onPlay)
         }
         Spacer(Modifier.height(20.dp))
-        Waveform(peaks, state?.progress ?: 0f, accent, waveDim, Modifier.fillMaxWidth().height(40.dp))
+        Waveform(peaks, state?.progress ?: 0f, accent, waveDim, Modifier.fillMaxWidth().height(48.dp), onSeek)
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(formatTime((state?.progress ?: 0f) * durationSec), fontSize = 12.sp, color = p.Sub)
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = { onSkip(-10) }) { Icon(Icons.Rounded.Replay10, "Back 10 seconds", tint = p.Text) }
+            Spacer(Modifier.width(16.dp))
+            IconButton(onClick = { onSkip(10) }) { Icon(Icons.Rounded.Forward10, "Forward 10 seconds", tint = p.Text) }
+            Spacer(Modifier.weight(1f))
+            Text(formatTime(durationSec), fontSize = 12.sp, color = p.Sub)
+        }
         Spacer(Modifier.height(14.dp))
         HorizontalDivider(color = p.Line)
         Spacer(Modifier.height(14.dp))

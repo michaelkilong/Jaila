@@ -1,5 +1,12 @@
 package com.eimemes.jaila.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import android.app.Activity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -140,15 +147,36 @@ fun PlayButton(isPlaying: Boolean, size: Dp, color: Color, filled: Boolean, onCl
 }
 
 @Composable
-fun Waveform(peaks: List<Float>, progress: Float, active: Color, inactive: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
+fun Waveform(
+    peaks: List<Float>, progress: Float, active: Color, inactive: Color,
+    modifier: Modifier = Modifier, onSeek: ((Float) -> Unit)? = null,
+) {
+    val seek by rememberUpdatedState(onSeek)
+    var drag by remember { mutableStateOf<Float?>(null) }
+    // tap to jump, or slide left/right and let go
+    val touch = if (onSeek == null) Modifier else Modifier
+        .pointerInput(Unit) {
+            detectTapGestures { at -> seek?.invoke((at.x / size.width).coerceIn(0f, 1f)) }
+        }
+        .pointerInput(Unit) {
+            detectHorizontalDragGestures(
+                onDragStart = { drag = (it.x / size.width).coerceIn(0f, 1f) },
+                onDragEnd = { drag?.let { seek?.invoke(it) }; drag = null },
+                onDragCancel = { drag = null },
+            ) { change, _ ->
+                change.consume()
+                drag = (change.position.x / size.width).coerceIn(0f, 1f)
+            }
+        }
+    Canvas(modifier.then(touch)) {
         val n = peaks.size
         if (n == 0) return@Canvas
+        val shown = drag ?: progress
         val slot = size.width / n
         val bw = slot * 0.55f
         for (i in 0 until n) {
             val h = max(4.dp.toPx(), peaks[i] * size.height)
-            val c = if ((i + 0.5f) / n <= progress) active else inactive
+            val c = if ((i + 0.5f) / n <= shown) active else inactive
             drawRoundRect(
                 c, Offset(i * slot + (slot - bw) / 2, (size.height - h) / 2),
                 Size(bw, h), CornerRadius(bw / 2),

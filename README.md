@@ -101,3 +101,10 @@ or fitness for a particular purpose.
 
 Third-party libraries and model weights keep their own licenses (see About -> Open source licenses in the app).
 The license covers this project's code, not the songs you process.
+
+## v0.5.0
+
+- Seek in separated songs: tap or slide the waveform, or skip 10 seconds.
+- Animated status text while separating.
+- "Large" model is now called "Advanced"; clearer message when there is no internet.
+- Settings rows have one height.

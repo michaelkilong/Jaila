@@ -62,8 +62,13 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
         download.value = 0
         viewModelScope.launch {
             runCatching { LargeModel.download(ctx) { download.value = it } }
-                .onSuccess { settings.setLargeModel(true); messages.tryEmit("Large model ready") }
-                .onFailure { messages.tryEmit("Download failed: ${it.message}") }
+                .onSuccess { settings.setLargeModel(true); messages.tryEmit("Advanced model ready") }
+                .onFailure {
+                    messages.tryEmit(
+                        if (it is java.net.UnknownHostException) "No internet connection. Connect and try again."
+                        else "Download failed: ${it.message}"
+                    )
+                }
             download.value = null
         }
     }
@@ -159,6 +164,21 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
             releasePlayer()
             messages.tryEmit("Can't play this file")
         }
+    }
+
+    /** Jump to a point (0..1). Starts that stem if it is not the one loaded. */
+    fun seek(e: LibraryEntry, stem: Stem, fraction: Float) {
+        val key = "${e.id}:${stem.name}"
+        if (_playing.value?.key != key) toggle(e, stem)
+        val mp = player ?: return
+        val f = fraction.coerceIn(0f, 1f)
+        mp.seekTo((f * mp.duration).toLong(), MediaPlayer.SEEK_CLOSEST)
+        _playing.value = _playing.value?.copy(progress = f)
+    }
+
+    fun skip(e: LibraryEntry, stem: Stem, seconds: Int) {
+        val from = _playing.value?.takeIf { it.key == "${e.id}:${stem.name}" }?.progress ?: 0f
+        seek(e, stem, from + seconds / max(1f, e.durationSec))
     }
 
     private fun releasePlayer() {

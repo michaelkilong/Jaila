@@ -22,7 +22,7 @@ object Reporter {
         val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()
         return "Jaila $version\n${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n" +
             "RAM ${mi.totalMem / 1048576} MB\n" +
-            "Neural Engine ${s.neuralEngine.value}, blending ${s.blending.value}, large model ${s.largeModel.value}"
+            "Neural Engine ${s.neuralEngine.value}, blending ${s.blending.value}, advanced model ${s.largeModel.value}"
     }
 
     /** True when the server accepted it. False if no server is set up or it could not be reached. */
