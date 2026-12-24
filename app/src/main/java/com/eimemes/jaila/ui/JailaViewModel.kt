@@ -52,23 +52,23 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
     /** null = not downloading, else percent. */
     val download = MutableStateFlow<Int?>(null)
 
-    private var wantBest = false
+    private var wantAdvanced = false
 
-    fun bestReady() = LargeModel.isReady(ctx)
+    fun advancedReady() = LargeModel.isReady(ctx)
 
     fun setQuality(q: Quality) {
-        wantBest = q == Quality.Best
-        if (q != Quality.Best) {
+        wantAdvanced = q == Quality.Advanced
+        if (q != Quality.Advanced) {
             settings.setLargeModel(false)
-            settings.setBlending(q == Quality.Better)
+            settings.setBlending(q == Quality.Good)
             return
         }
-        if (bestReady()) { useBest(); return }
+        if (advancedReady()) { useAdvanced(); return }
         if (download.value != null) return
         download.value = 0
         viewModelScope.launch {
             runCatching { LargeModel.download(ctx) { download.value = it } }
-                .onSuccess { if (wantBest) useBest(); messages.tryEmit("Best quality downloaded") }
+                .onSuccess { if (wantAdvanced) useAdvanced(); messages.tryEmit("Advanced downloaded") }
                 .onFailure {
                     messages.tryEmit(
                         if (it is java.net.UnknownHostException) "No internet connection. Connect and try again."
@@ -79,7 +79,7 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun useBest() {
+    private fun useAdvanced() {
         settings.setLargeModel(true)
         settings.setBlending(true)
     }
@@ -244,6 +244,8 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---- settings / storage ------------------------------------------------
+    fun setNeuralEngine(v: Boolean) = settings.setNeuralEngine(v)
+    fun setMp3Kbps(v: Int) = settings.setMp3Kbps(v)
     fun setFormat(v: OutputFormat) = settings.setFormat(v)
 
     fun cacheBytes(): Long = ctx.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }

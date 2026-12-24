@@ -109,8 +109,14 @@ The license covers this project's code, not the songs you process.
 - "Large" model is now called "Advanced"; clearer message when there is no internet.
 - Settings rows have one height.
 
-## v0.6.0
+## v0.6.0 (replaced by v0.5.1)
 
 - Quality drop-down on Home: Fast, Better, Best.
 - Simpler settings: format, save folder (default Music/Jaila), clear cache. Theme follows the system.
 - Removed haptics, theme and hardware-acceleration switches (acceleration is automatic).
+
+## v0.5.1
+
+- Full settings screen is back, with shorter descriptions.
+- Quality selector (Standard, Good, Advanced) sits next to the app name.
+- Keeps from 0.6.0: save folder, automatic theme, no haptics.

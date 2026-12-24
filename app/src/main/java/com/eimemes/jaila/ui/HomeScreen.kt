@@ -1,5 +1,6 @@
 package com.eimemes.jaila.ui
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +59,11 @@ fun HomeScreen(vm: JailaViewModel, onPick: () -> Unit, onSettings: () -> Unit) {
     ) {
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.Text)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.Text)
+                Spacer(Modifier.width(4.dp))
+                QualityMenu(vm, enabled = job !is JobState.Running)
+            }
             Box(
                 Modifier.size(40.dp).clip(CircleShape).clickable { onSettings() },
                 contentAlignment = Alignment.Center,
@@ -75,10 +80,6 @@ fun HomeScreen(vm: JailaViewModel, onPick: () -> Unit, onSettings: () -> Unit) {
             is JobState.Running -> RunningCard(j, onCancel = vm::cancel)
             is JobState.Failed -> ErrorCard(j.message, onDismiss = vm::consumeJob)
             else -> PickCard { onPick() }
-        }
-        if (job !is JobState.Running) {
-            Spacer(Modifier.height(10.dp))
-            QualityMenu(vm)
         }
 
         Spacer(Modifier.height(32.dp))

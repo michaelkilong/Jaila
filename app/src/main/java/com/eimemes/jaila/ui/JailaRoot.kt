@@ -113,7 +113,7 @@ fun JailaRoot(vm: JailaViewModel) {
     }
     if (showSettings) {
         BackHandler { showSettings = false }
-        SettingsScreen(vm, onDone = { showSettings = false })
+        SettingsScreen(vm, onDone = { showSettings = false }, onLicenses = { showLicenses = true })
         return
     }
     if (open != null) BackHandler { vm.close() }

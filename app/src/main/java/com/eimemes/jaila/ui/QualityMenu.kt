@@ -1,14 +1,15 @@
 package com.eimemes.jaila.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -30,46 +31,49 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eimemes.jaila.data.LargeModel
 import com.eimemes.jaila.data.Quality
 
-/** Small "Quality: Fast" pill with a drop-down list. */
+/** Faint "Standard ⌄" next to the brand name; tap for the list. */
 @Composable
-fun QualityMenu(vm: JailaViewModel) {
+fun QualityMenu(vm: JailaViewModel, enabled: Boolean) {
     val p = JColors
     val blending by vm.blending.collectAsStateWithLifecycle()
     val large by vm.largeModel.collectAsStateWithLifecycle()
     val download by vm.download.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf(false) }
-    val current = if (large) Quality.Best else if (blending) Quality.Better else Quality.Fast
+    val current = if (large) Quality.Advanced else if (blending) Quality.Good else Quality.Standard
 
     Box {
         Row(
-            Modifier.clip(CircleShape).background(p.Card).clickable { open = true }
-                .height(40.dp).padding(start = 16.dp, end = 12.dp),
+            Modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = enabled) { open = true }
+                .heightIn(min = 48.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                download?.let { "Downloading $it%" } ?: "Quality: ${current.label}",
-                fontSize = 14.sp, color = p.Text,
-            )
-            Spacer(Modifier.width(4.dp))
-            Icon(Icons.Rounded.ExpandMore, null, tint = p.Sub)
+            Text(download?.let { "$it%" } ?: current.label, fontSize = 20.sp, color = p.Sub)
+            Spacer(Modifier.width(2.dp))
+            Icon(Icons.Rounded.ExpandMore, "Change quality", tint = p.Sub, modifier = Modifier.size(20.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = p.Card) {
-            val ready = vm.bestReady()
+            val ready = vm.advancedReady()
             Quality.entries.forEach { q ->
-                val note = when {
-                    q != Quality.Best -> null
-                    ready -> "Downloaded"
-                    download != null -> "Downloading"
-                    else -> "${LargeModel.SIZE_MB} MB"
-                }
-                val trailing: (@Composable () -> Unit)? = if (note == null) null else {
-                    { Text(note, fontSize = 12.sp, color = p.Sub, modifier = Modifier.padding(end = 8.dp)) }
+                val note = when (q) {
+                    Quality.Standard -> "Fastest"
+                    Quality.Good -> "Smoother, slower"
+                    Quality.Advanced -> when {
+                        download != null -> "Downloading"
+                        ready -> "Cleanest · Downloaded"
+                        else -> "Cleanest · ${LargeModel.SIZE_MB} MB"
+                    }
                 }
                 DropdownMenuItem(
-                    text = { Text(q.label, color = p.Text) },
+                    text = {
+                        Column(Modifier.padding(vertical = 6.dp)) {
+                            Text(q.label, fontSize = 16.sp, color = p.Text)
+                            Text(note, fontSize = 12.sp, color = p.Sub)
+                        }
+                    },
                     onClick = { open = false; vm.setQuality(q) },
-                    leadingIcon = { if (q == current) Icon(Icons.Rounded.Check, "Selected", tint = p.Accent) },
-                    trailingIcon = trailing,
+                    trailingIcon = if (q != current) null else {
+                        { Icon(Icons.Rounded.Check, "Selected", tint = p.Accent) }
+                    },
                 )
             }
         }

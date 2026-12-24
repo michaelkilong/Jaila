@@ -16,7 +16,7 @@ enum class OutputFormat(val label: String, val ext: String, val mime: String) {
     }
 }
 
-enum class Quality(val label: String) { Fast("Fast"), Better("Better"), Best("Best") }
+enum class Quality(val label: String) { Standard("Standard"), Good("Good"), Advanced("Advanced") }
 
 class Settings(ctx: Context) {
     private val sp = ctx.getSharedPreferences("jaila", Context.MODE_PRIVATE)
@@ -25,9 +25,9 @@ class Settings(ctx: Context) {
         am.isLowRamDevice || ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.totalMem < 3_500_000_000L
     }
 
-    /** Automatic: off on low-memory devices, and off for good after a crash. */
-    val neuralEngine = MutableStateFlow(!lowRam && sp.getBoolean("neural", true))
-    fun setNeuralEngine(v: Boolean) { sp.edit().putBoolean("neural", v).apply(); neuralEngine.value = v && !lowRam }
+    /** Off by default on low-memory devices; also switched off after a crash. */
+    val neuralEngine = MutableStateFlow(sp.getBoolean("neural", !lowRam))
+    fun setNeuralEngine(v: Boolean) { sp.edit().putBoolean("neural", v).apply(); neuralEngine.value = v }
 
     val format = MutableStateFlow(
         runCatching { OutputFormat.valueOf(sp.getString("format", null) ?: "WAV") }
@@ -36,6 +36,7 @@ class Settings(ctx: Context) {
     )
     val mp3Kbps = MutableStateFlow(sp.getInt("mp3_kbps", 192))
     fun setFormat(v: OutputFormat) { sp.edit().putString("format", v.name).apply(); format.value = v }
+    fun setMp3Kbps(v: Int) { sp.edit().putInt("mp3_kbps", v).apply(); mp3Kbps.value = v }
 
     /** Folder picked by the user (tree URI), or null for the default Music/Jaila. */
     val saveFolder = MutableStateFlow(sp.getString("save_folder", null))

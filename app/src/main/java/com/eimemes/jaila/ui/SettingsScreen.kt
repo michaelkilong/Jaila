@@ -1,5 +1,15 @@
 package com.eimemes.jaila.ui
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.rounded.Restore
@@ -50,12 +60,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eimemes.jaila.data.OutputFormat
 
 @Composable
-fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit) {
+fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit, onLicenses: () -> Unit) {
+    val ctx = LocalContext.current
     val p = JColors
     val format by vm.format.collectAsStateWithLifecycle()
+    val kbps by vm.mp3Kbps.collectAsStateWithLifecycle()
+    val neural by vm.neuralEngine.collectAsStateWithLifecycle()
     val folder by vm.saveFolder.collectAsStateWithLifecycle()
     var cacheBytes by remember { mutableLongStateOf(vm.cacheBytes()) }
-    var dialog by remember { mutableStateOf(false) }
+    var dialog by remember { mutableStateOf<String?>(null) }
+    val version = remember {
+        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty()
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) vm.chooseFolder(uri)
     }
@@ -68,26 +84,55 @@ fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit) {
             Text("Settings", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = p.Text)
             Text("Done", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = p.Accent, modifier = Modifier.clickable { onDone() })
         }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card)) {
-                SettingRow(Icons.Rounded.Description, "Format", value = format.label) { dialog = true }
-                Divider()
-                SettingRow(Icons.Rounded.Folder, "Save to", value = remember(folder) { vm.folderName() }) { picker.launch(null) }
+        HorizontalDivider(color = p.Line)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Section("OUTPUT") {
+                SettingRow(Icons.Rounded.Description, "Format", value = format.label, onClick = { dialog = "format" })
+                if (format == OutputFormat.MP3) {
+                    Divider()
+                    SettingRow(Icons.Rounded.GraphicEq, "MP3 quality", value = "$kbps kbps", onClick = { dialog = "kbps" })
+                }
+            }
+
+            Section("PROCESSING") {
+                SettingRow(Icons.Rounded.Memory, "Neural Engine", toggle = neural, onToggle = vm::setNeuralEngine)
+            }
+            Caption("Faster on some phones. Turn off if it crashes.")
+
+            Section("STORAGE") {
+                SettingRow(
+                    Icons.Rounded.Folder, "Save to",
+                    value = remember(folder) { vm.folderName() }, onClick = { picker.launch(null) },
+                )
                 if (folder != null) {
                     Divider()
-                    SettingRow(Icons.Rounded.Restore, "Use default folder") { vm.useDefaultFolder() }
+                    SettingRow(Icons.Rounded.Restore, "Use default folder", onClick = { vm.useDefaultFolder() })
                 }
                 Divider()
                 SettingRow(
                     Icons.Rounded.CleaningServices, "Clear cache",
                     value = "%.0f MB".format(cacheBytes / 1_048_576.0),
-                ) { vm.clearCache(); cacheBytes = vm.cacheBytes() }
+                    onClick = { vm.clearCache(); cacheBytes = vm.cacheBytes() },
+                )
             }
+
+            Section("PRIVACY") {
+                SettingRow(Icons.Rounded.Lock, "Data collection", value = "None")
+            }
+            Caption("Your audio stays on your phone.")
+
+            Section("ABOUT") {
+                SettingRow(Icons.Rounded.Info, "Version", value = version)
+                Divider()
+                SettingRow(Icons.Rounded.Description, "Open source licenses", onClick = onLicenses, chevron = true)
+            }
+            Spacer(Modifier.height(40.dp))
         }
     }
 
-    if (dialog) {
-        ChoiceDialog("Format", OutputFormat.available().map { it to it.label }, format, vm::setFormat) { dialog = false }
+    when (dialog) {
+        "format" -> ChoiceDialog("Format", OutputFormat.available().map { it to it.label }, format, vm::setFormat) { dialog = null }
+        "kbps" -> ChoiceDialog("MP3 quality", listOf(128, 192, 256, 320).map { it to "$it kbps" }, kbps, vm::setMp3Kbps) { dialog = null }
     }
 }
 
@@ -121,20 +166,54 @@ private fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, sele
 }
 
 @Composable
+private fun Section(title: String, content: @Composable () -> Unit) {
+    val p = JColors
+    Text(
+        title, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = p.Sub, letterSpacing = 0.8.sp,
+        modifier = Modifier.padding(start = 12.dp, top = 20.dp, bottom = 6.dp),
+    )
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card)) { content() }
+}
+
+@Composable
+private fun Caption(text: String) {
+    Text(
+        text, fontSize = 12.sp, color = JColors.Sub, lineHeight = 16.sp,
+        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp),
+    )
+}
+
+@Composable
 private fun Divider() = HorizontalDivider(Modifier.padding(start = 52.dp), thickness = 0.5.dp, color = JColors.Line)
 
 @Composable
-private fun SettingRow(icon: ImageVector, title: String, value: String? = null, onClick: () -> Unit) {
+private fun SettingRow(
+    icon: ImageVector, title: String,
+    value: String? = null, toggle: Boolean? = null, onToggle: ((Boolean) -> Unit)? = null,
+    onClick: (() -> Unit)? = null, chevron: Boolean = onClick != null && value != null,
+) {
     val p = JColors
+    val click = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).then(click).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = p.Text, modifier = Modifier.size(22.dp))
         Text(title, fontSize = 16.sp, color = p.Text, modifier = Modifier.weight(1f).padding(start = 14.dp))
         if (value != null) {
             Text(value, fontSize = 15.sp, color = p.Sub, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp))
-            Icon(Icons.Rounded.ChevronRight, null, tint = p.Sub, modifier = Modifier.size(20.dp))
+        }
+        if (chevron) Icon(Icons.Rounded.ChevronRight, null, tint = p.Sub, modifier = Modifier.size(20.dp))
+        if (toggle != null && onToggle != null) {
+            Switch(
+                checked = toggle, onCheckedChange = onToggle,
+                modifier = Modifier.scale(0.85f),
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = p.Accent, checkedThumbColor = Color.White,
+                    uncheckedTrackColor = p.SwitchOff, uncheckedThumbColor = Color.White,
+                    uncheckedBorderColor = Color.Transparent,
+                ),
+            )
         }
     }
 }
