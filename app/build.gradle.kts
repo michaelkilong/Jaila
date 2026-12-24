@@ -16,8 +16,8 @@ android {
         applicationId = "com.eimemes.jaila"
         minSdk = 29
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.5.0"
+        versionCode = 8
+        versionName = "0.6.0"
         // ONNX Runtime ships every ABI; arm64 only keeps the APK small.
         ndk { abiFilters += listOf("arm64-v8a") }
         buildConfigField("boolean", "MP3_ENABLED", mp3Enabled.toString())

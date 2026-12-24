@@ -22,8 +22,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val vm: JailaViewModel = viewModel()
-            val theme by vm.theme.collectAsStateWithLifecycle()
-            JailaTheme(theme) {
+            JailaTheme {
                 var splash by rememberSaveable { mutableStateOf(true) }
                 Crossfade(splash, label = "splash") { showing ->
                     if (showing) SplashIntro { splash = false } else JailaRoot(vm)

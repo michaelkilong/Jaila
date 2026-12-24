@@ -39,14 +39,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.eimemes.jaila.data.ThemeMode
 import kotlin.math.max
 
 @Immutable
@@ -93,12 +90,8 @@ val JColors: Palette
     @Composable @ReadOnlyComposable get() = LocalPalette.current
 
 @Composable
-fun JailaTheme(mode: ThemeMode, content: @Composable () -> Unit) {
-    val dark = when (mode) {
-        ThemeMode.System -> isSystemInDarkTheme()
-        ThemeMode.Dark -> true
-        ThemeMode.Light -> false
-    }
+fun JailaTheme(content: @Composable () -> Unit) {
+    val dark = isSystemInDarkTheme()
     val p = if (dark) DarkPalette else LightPalette
     val view = LocalView.current
     SideEffect {
@@ -117,14 +110,6 @@ fun JailaTheme(mode: ThemeMode, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalPalette provides p) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
-}
-
-/** Returns a function that fires a haptic tick when the Haptics setting is on. */
-@Composable
-fun rememberHaptic(vm: JailaViewModel): () -> Unit {
-    val h = LocalHapticFeedback.current
-    val on by vm.haptics.collectAsStateWithLifecycle()
-    return { if (on) h.performHapticFeedback(HapticFeedbackType.LongPress) }
 }
 
 /** Bare icon, no background tile. (bg/size/radius kept so old call sites keep compiling.) */

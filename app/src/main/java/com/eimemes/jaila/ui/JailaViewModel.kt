@@ -1,5 +1,7 @@
 package com.eimemes.jaila.ui
 
+import com.eimemes.jaila.data.Quality
+import android.provider.DocumentsContract
 import android.app.Application
 import android.content.Intent
 import android.media.MediaPlayer
@@ -13,7 +15,6 @@ import com.eimemes.jaila.data.LibraryEntry
 import com.eimemes.jaila.data.OutputFormat
 import com.eimemes.jaila.data.Reporter
 import com.eimemes.jaila.data.Stem
-import com.eimemes.jaila.data.ThemeMode
 import com.eimemes.jaila.export.StemExporter
 import com.eimemes.jaila.jaila
 import com.eimemes.jaila.service.JobRepository
@@ -40,29 +41,34 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
 
     val library = store.entries
     val job = JobRepository.state
-    val haptics = settings.haptics
     val neuralEngine = settings.neuralEngine
-    val theme = settings.theme
     val format = settings.format
     val mp3Kbps = settings.mp3Kbps
     val crashReport = MutableStateFlow(ctx.jaila.crashReport)
     fun dismissCrash() { ctx.jaila.crashReport = null; crashReport.value = null }
     val blending = settings.blending
     val largeModel = settings.largeModel
-    fun setBlending(v: Boolean) = settings.setBlending(v)
 
     /** null = not downloading, else percent. */
     val download = MutableStateFlow<Int?>(null)
 
-    fun useStandardModel() = settings.setLargeModel(false)
+    private var wantBest = false
 
-    fun useLargeModel() {
-        if (LargeModel.isReady(ctx)) { settings.setLargeModel(true); return }
+    fun bestReady() = LargeModel.isReady(ctx)
+
+    fun setQuality(q: Quality) {
+        wantBest = q == Quality.Best
+        if (q != Quality.Best) {
+            settings.setLargeModel(false)
+            settings.setBlending(q == Quality.Better)
+            return
+        }
+        if (bestReady()) { useBest(); return }
         if (download.value != null) return
         download.value = 0
         viewModelScope.launch {
             runCatching { LargeModel.download(ctx) { download.value = it } }
-                .onSuccess { settings.setLargeModel(true); messages.tryEmit("Advanced model ready") }
+                .onSuccess { if (wantBest) useBest(); messages.tryEmit("Best quality downloaded") }
                 .onFailure {
                     messages.tryEmit(
                         if (it is java.net.UnknownHostException) "No internet connection. Connect and try again."
@@ -71,6 +77,11 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
                 }
             download.value = null
         }
+    }
+
+    private fun useBest() {
+        settings.setLargeModel(true)
+        settings.setBlending(true)
     }
 
     fun sendReport(kind: String, message: String, crash: String) {
@@ -190,30 +201,50 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() { releasePlayer() }
 
+    // ---- save folder -----------------------------------------------------
+    val saveFolder = settings.saveFolder
+
+    fun folderName(): String {
+        val tree = settings.saveFolder.value ?: return "Music/Jaila"
+        return runCatching {
+            DocumentsContract.getTreeDocumentId(Uri.parse(tree)).substringAfter(':').ifEmpty { "Storage" }
+        }.getOrDefault("Chosen folder")
+    }
+
+    fun chooseFolder(tree: Uri) {
+        runCatching {
+            ctx.contentResolver.takePersistableUriPermission(
+                tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }.onSuccess { settings.setSaveFolder(tree.toString()) }
+            .onFailure { messages.tryEmit("Can't use that folder") }
+    }
+
+    fun useDefaultFolder() = settings.setSaveFolder(null)
+
+    private fun saveError() =
+        if (settings.saveFolder.value == null) "Save failed" else "Couldn't save there. Choose the folder again in Settings."
+
     // ---- export ------------------------------------------------------------
     private fun label(stem: Stem) = if (stem == Stem.Vocals) "Vocals" else "Instrumental"
 
     private fun exportOne(e: LibraryEntry, stem: Stem): Boolean =
-        StemExporter.export(ctx, store.stemFile(e.id, stem), "${e.title} (${label(stem)})", format.value, mp3Kbps.value)
+        StemExporter.export(ctx, store.stemFile(e.id, stem), "${e.title} (${label(stem)})", format.value, mp3Kbps.value, settings.saveFolder.value?.let(Uri::parse))
 
     fun save(e: LibraryEntry, stem: Stem) = viewModelScope.launch {
         messages.tryEmit("Saving ${label(stem)}…")
         val ok = withContext(Dispatchers.IO) { exportOne(e, stem) }
-        messages.tryEmit(if (ok) "${label(stem)} saved as ${format.value.label} in Music/Jaila" else "Save failed")
+        messages.tryEmit(if (ok) "${label(stem)} saved in ${folderName()}" else saveError())
     }
 
     fun saveBoth(e: LibraryEntry) = viewModelScope.launch {
         messages.tryEmit("Saving both stems…")
         val ok = withContext(Dispatchers.IO) { exportOne(e, Stem.Vocals) && exportOne(e, Stem.Instrumental) }
-        messages.tryEmit(if (ok) "Both stems saved as ${format.value.label} in Music/Jaila" else "Save failed")
+        messages.tryEmit(if (ok) "Both saved in ${folderName()}" else saveError())
     }
 
     // ---- settings / storage ------------------------------------------------
-    fun setHaptics(v: Boolean) = settings.setHaptics(v)
-    fun setNeuralEngine(v: Boolean) = settings.setNeuralEngine(v)
-    fun setTheme(v: ThemeMode) = settings.setTheme(v)
     fun setFormat(v: OutputFormat) = settings.setFormat(v)
-    fun setMp3Kbps(v: Int) = settings.setMp3Kbps(v)
 
     fun cacheBytes(): Long = ctx.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 

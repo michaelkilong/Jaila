@@ -1,5 +1,6 @@
 package com.eimemes.jaila.ui
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,7 +46,6 @@ fun StemsScreen(vm: JailaViewModel) {
     val library by vm.library.collectAsStateWithLifecycle()
     val playing by vm.playing.collectAsStateWithLifecycle()
     var toDelete by remember { mutableStateOf<LibraryEntry?>(null) }
-    val haptic = rememberHaptic(vm)
     val p = JColors
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -59,7 +59,7 @@ fun StemsScreen(vm: JailaViewModel) {
             val isPlaying = playing?.key == "${e.id}:${Stem.Instrumental.name}" && playing?.isPlaying == true
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(14.dp)).background(p.Card)
-                    .clickable { haptic(); vm.open(e) }.padding(14.dp),
+                    .clickable { vm.open(e) }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Tile(Icons.Rounded.MusicNote, p.AccentDim, p.Sub, iconSize = 22.dp)
@@ -70,7 +70,7 @@ fun StemsScreen(vm: JailaViewModel) {
                         fontSize = 12.sp, color = p.Sub,
                     )
                 }
-                PlayButton(isPlaying, 36.dp, p.Accent, filled = false) { haptic(); vm.toggle(e, Stem.Instrumental) }
+                PlayButton(isPlaying, 36.dp, p.Accent, filled = false) { vm.toggle(e, Stem.Instrumental) }
                 Icon(
                     Icons.Rounded.Delete, "Delete", tint = p.Sub,
                     modifier = Modifier.clickable { toDelete = e }.padding(start = 14.dp, end = 4.dp),
@@ -104,18 +104,8 @@ fun AboutScreen(vm: JailaViewModel, onLicenses: () -> Unit) {
             Text("Jaila.Ai", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = p.Text)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Splits any song into vocals and instrumental using a neural network that runs entirely on your phone. " +
+                "Splits any song into vocals and music, right on your phone. " +
                     "Your audio is never uploaded. No accounts, no analytics, no tracking.",
-                color = p.Sub, fontSize = 14.sp, lineHeight = 20.sp,
-            )
-        }
-        Spacer(Modifier.height(16.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card).padding(16.dp)) {
-            Text("How it works", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = p.Text)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Your song is decoded, cut into short windows, passed through an ONNX Runtime model and stitched " +
-                    "back together. Stems are kept as WAV inside the app and converted to your chosen format when you save them to Music/Jaila.",
                 color = p.Sub, fontSize = 14.sp, lineHeight = 20.sp,
             )
         }
@@ -139,6 +129,10 @@ fun AboutScreen(vm: JailaViewModel, onLicenses: () -> Unit) {
             Text("Open source licenses", fontSize = 16.sp, color = p.Text)
             Icon(Icons.Rounded.ChevronRight, null, tint = p.Sub)
         }
+        Spacer(Modifier.height(12.dp))
+        val ctx = LocalContext.current
+        val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty() }
+        Text("Version $version", fontSize = 13.sp, color = p.Sub, modifier = Modifier.padding(start = 16.dp))
         Spacer(Modifier.height(24.dp))
     }
 }

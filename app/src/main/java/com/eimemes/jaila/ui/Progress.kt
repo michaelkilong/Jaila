@@ -94,7 +94,7 @@ fun RunningCard(j: JobState.Running, onCancel: () -> Unit) {
                 )
             }
             Text(
-                (j.accelerator?.let { "$it · " } ?: "") + "${(j.progress * 100).toInt()}%",
+                "${(j.progress * 100).toInt()}%",
                 fontSize = 13.sp, color = p.Sub,
             )
         }

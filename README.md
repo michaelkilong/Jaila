@@ -108,3 +108,9 @@ The license covers this project's code, not the songs you process.
 - Animated status text while separating.
 - "Large" model is now called "Advanced"; clearer message when there is no internet.
 - Settings rows have one height.
+
+## v0.6.0
+
+- Quality drop-down on Home: Fast, Better, Best.
+- Simpler settings: format, save folder (default Music/Jaila), clear cache. Theme follows the system.
+- Removed haptics, theme and hardware-acceleration switches (acceleration is automatic).

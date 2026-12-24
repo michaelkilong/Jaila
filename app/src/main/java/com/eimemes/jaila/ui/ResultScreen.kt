@@ -43,9 +43,7 @@ import com.eimemes.jaila.data.Stem
 fun ResultScreen(vm: JailaViewModel, e: LibraryEntry) {
     val playing by vm.playing.collectAsStateWithLifecycle()
     val format by vm.format.collectAsStateWithLifecycle()
-    val haptic = rememberHaptic(vm)
     val p = JColors
-    val meta = "WAV · ${formatTime(e.durationSec)} · 44.1 kHz"
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(20.dp))
@@ -60,7 +58,7 @@ fun ResultScreen(vm: JailaViewModel, e: LibraryEntry) {
             Column(Modifier.padding(start = 20.dp)) {
                 Text(e.title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.Text, maxLines = 2, lineHeight = 30.sp)
                 Spacer(Modifier.height(4.dp))
-                Text("2 stems · separated on device", fontSize = 14.sp, color = p.Sub)
+                Text("Vocals and music", fontSize = 14.sp, color = p.Sub)
             }
         }
         Spacer(Modifier.height(28.dp))
@@ -68,30 +66,30 @@ fun ResultScreen(vm: JailaViewModel, e: LibraryEntry) {
         StemCard(
             label = "VOCALS", title = "Voice only", icon = Icons.Rounded.Mic,
             accent = p.Accent, dim = p.AccentDim, waveDim = p.WaveAccent,
-            peaks = e.vocalPeaks, meta = meta, download = "Download · ${format.label}",
+            peaks = e.vocalPeaks, download = "Download · ${format.label}",
             state = playing?.takeIf { it.key == "${e.id}:${Stem.Vocals.name}" },
-            onPlay = { haptic(); vm.toggle(e, Stem.Vocals) },
+            onPlay = { vm.toggle(e, Stem.Vocals) },
             durationSec = e.durationSec,
             onSeek = { vm.seek(e, Stem.Vocals, it) },
-            onSkip = { haptic(); vm.skip(e, Stem.Vocals, it) },
-            onDownload = { haptic(); vm.save(e, Stem.Vocals) },
+            onSkip = { vm.skip(e, Stem.Vocals, it) },
+            onDownload = { vm.save(e, Stem.Vocals) },
         )
         Spacer(Modifier.height(16.dp))
         StemCard(
             label = "INSTRUMENTAL", title = "Music only", icon = Icons.Rounded.MusicNote,
             accent = p.Sage, dim = p.SageDim, waveDim = p.WaveSage,
-            peaks = e.instPeaks, meta = meta, download = "Download · ${format.label}",
+            peaks = e.instPeaks, download = "Download · ${format.label}",
             state = playing?.takeIf { it.key == "${e.id}:${Stem.Instrumental.name}" },
-            onPlay = { haptic(); vm.toggle(e, Stem.Instrumental) },
+            onPlay = { vm.toggle(e, Stem.Instrumental) },
             durationSec = e.durationSec,
             onSeek = { vm.seek(e, Stem.Instrumental, it) },
-            onSkip = { haptic(); vm.skip(e, Stem.Instrumental, it) },
-            onDownload = { haptic(); vm.save(e, Stem.Instrumental) },
+            onSkip = { vm.skip(e, Stem.Instrumental, it) },
+            onDownload = { vm.save(e, Stem.Instrumental) },
         )
         Spacer(Modifier.height(20.dp))
         Row(
             Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(14.dp)).background(p.Accent)
-                .clickable { haptic(); vm.saveBoth(e) },
+                .clickable { vm.saveBoth(e) },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
         ) {
             Icon(Icons.Rounded.Download, null, tint = p.OnAccent)
@@ -105,7 +103,7 @@ fun ResultScreen(vm: JailaViewModel, e: LibraryEntry) {
 @Composable
 private fun StemCard(
     label: String, title: String, icon: ImageVector, accent: Color, dim: Color, waveDim: Color,
-    peaks: List<Float>, meta: String, download: String, state: Playing?, onPlay: () -> Unit, onDownload: () -> Unit,
+    peaks: List<Float>, download: String, state: Playing?, onPlay: () -> Unit, onDownload: () -> Unit,
     durationSec: Float, onSeek: (Float) -> Unit, onSkip: (Int) -> Unit,
 ) {
     val p = JColors
@@ -133,8 +131,7 @@ private fun StemCard(
         Spacer(Modifier.height(14.dp))
         HorizontalDivider(color = p.Line)
         Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(meta, fontSize = 14.sp, color = p.Sub)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
             Row(Modifier.clickable(onClick = onDownload), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Download, null, tint = p.Accent, modifier = Modifier.width(20.dp))
                 Spacer(Modifier.width(6.dp))

@@ -56,7 +56,6 @@ fun JailaRoot(vm: JailaViewModel) {
     var showLicenses by rememberSaveable { mutableStateOf(false) }
     val open by vm.openEntry.collectAsStateWithLifecycle()
     val job by vm.job.collectAsStateWithLifecycle()
-    val haptic = rememberHaptic(vm)
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -91,7 +90,7 @@ fun JailaRoot(vm: JailaViewModel) {
             title = { Text("Last separation stopped", color = p.Text) },
             text = {
                 Text(
-                    "Neural Engine and the Advanced model have been turned off.\n\n$report",
+                    "Safer settings are now on.\n\n$report",
                     fontSize = 12.sp, color = p.Sub,
                 )
             },
@@ -114,7 +113,7 @@ fun JailaRoot(vm: JailaViewModel) {
     }
     if (showSettings) {
         BackHandler { showSettings = false }
-        SettingsScreen(vm, onDone = { showSettings = false }, onLicenses = { showLicenses = true })
+        SettingsScreen(vm, onDone = { showSettings = false })
         return
     }
     if (open != null) BackHandler { vm.close() }
@@ -126,7 +125,7 @@ fun JailaRoot(vm: JailaViewModel) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
-                        onClick = { haptic(); vm.close(); tab = t },
+                        onClick = { vm.close(); tab = t },
                         icon = { Icon(t.icon, t.label) },
                         label = { Text(t.label, fontSize = 11.sp) },
                         colors = NavigationBarItemDefaults.colors(

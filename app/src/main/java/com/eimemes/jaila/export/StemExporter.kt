@@ -1,5 +1,7 @@
 package com.eimemes.jaila.export
 
+import android.provider.DocumentsContract
+import android.net.Uri
 import android.content.ContentValues
 import android.content.Context
 import android.provider.MediaStore
@@ -12,7 +14,7 @@ object StemExporter {
     private const val TAG = "StemExporter"
 
     /** [wav] is the internal 16-bit stereo WAV stem. It is converted to [format] when needed. */
-    fun export(ctx: Context, wav: File, displayBase: String, format: OutputFormat, mp3Kbps: Int): Boolean {
+    fun export(ctx: Context, wav: File, displayBase: String, format: OutputFormat, mp3Kbps: Int, folder: Uri?): Boolean {
         val safe = displayBase.replace(Regex("[\\\\/:*?\"<>|]"), "_")
         val tmpBase = File(ctx.cacheDir, "export_${System.nanoTime()}")
         var converted: File? = null
@@ -28,12 +30,28 @@ object StemExporter {
                     Mp3Encoder.encode(wav, it, mp3Kbps)
                 }
             }
-            insert(ctx, src, "$safe.${format.ext}", format.mime)
+            val name = "$safe.${format.ext}"
+            if (folder == null) insert(ctx, src, name, format.mime) else insertInto(ctx, folder, src, name)
         } catch (t: Throwable) {
             Log.e(TAG, "Export failed", t)
             false
         } finally {
             converted?.delete()
+        }
+    }
+
+    private fun insertInto(ctx: Context, tree: Uri, src: File, name: String): Boolean {
+        val resolver = ctx.contentResolver
+        val dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        // octet-stream keeps our file name exactly (no second extension added)
+        val uri = DocumentsContract.createDocument(resolver, dir, "application/octet-stream", name) ?: return false
+        return try {
+            resolver.openOutputStream(uri)!!.use { out -> src.inputStream().use { it.copyTo(out) } }
+            true
+        } catch (t: Throwable) {
+            Log.e(TAG, "Folder write failed", t)
+            runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+            false
         }
     }
 

@@ -19,7 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -46,7 +46,6 @@ fun HomeScreen(vm: JailaViewModel, onPick: () -> Unit, onSettings: () -> Unit) {
     val job by vm.job.collectAsStateWithLifecycle()
     val library by vm.library.collectAsStateWithLifecycle()
     val playing by vm.playing.collectAsStateWithLifecycle()
-    val haptic = rememberHaptic(vm)
     val p = JColors
     val tints = listOf(p.AccentDim to p.Accent, p.SageDim to p.Sage, p.GoldDim to p.Gold)
     val title = buildAnnotatedString {
@@ -61,9 +60,9 @@ fun HomeScreen(vm: JailaViewModel, onPick: () -> Unit, onSettings: () -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.Text)
             Box(
-                Modifier.size(40.dp).clip(CircleShape).clickable { haptic(); onSettings() },
+                Modifier.size(40.dp).clip(CircleShape).clickable { onSettings() },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Tune, "Settings", tint = p.Text) }
+            ) { Icon(Icons.Rounded.Settings, "Settings", tint = p.Text) }
         }
         Spacer(Modifier.height(20.dp))
         Text("Sing.", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = p.Text)
@@ -75,7 +74,11 @@ fun HomeScreen(vm: JailaViewModel, onPick: () -> Unit, onSettings: () -> Unit) {
         when (val j = job) {
             is JobState.Running -> RunningCard(j, onCancel = vm::cancel)
             is JobState.Failed -> ErrorCard(j.message, onDismiss = vm::consumeJob)
-            else -> PickCard { haptic(); onPick() }
+            else -> PickCard { onPick() }
+        }
+        if (job !is JobState.Running) {
+            Spacer(Modifier.height(10.dp))
+            QualityMenu(vm)
         }
 
         Spacer(Modifier.height(32.dp))
@@ -89,7 +92,7 @@ fun HomeScreen(vm: JailaViewModel, onPick: () -> Unit, onSettings: () -> Unit) {
                 val (bg, fg) = tints[idx % tints.size]
                 val isThis = playing?.key == "${e.id}:${Stem.Instrumental.name}" && playing?.isPlaying == true
                 Row(
-                    Modifier.fillMaxWidth().clickable { haptic(); vm.open(e) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().clickable { vm.open(e) }.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Tile(Icons.Rounded.MusicNote, bg, p.Sub, iconSize = 22.dp)
@@ -97,7 +100,7 @@ fun HomeScreen(vm: JailaViewModel, onPick: () -> Unit, onSettings: () -> Unit) {
                         Text(e.title, fontSize = 16.sp, color = p.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("Instrumental", fontSize = 13.sp, color = p.Sub)
                     }
-                    PlayButton(isThis, 36.dp, fg, filled = false) { haptic(); vm.toggle(e, Stem.Instrumental) }
+                    PlayButton(isThis, 36.dp, fg, filled = false) { vm.toggle(e, Stem.Instrumental) }
                 }
                 if (idx < minOf(library.size, 3) - 1) HorizontalDivider(Modifier.padding(start = 54.dp), thickness = 0.5.dp, color = p.Line)
             }
