@@ -187,11 +187,6 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
         _playing.value = _playing.value?.copy(progress = f)
     }
 
-    fun skip(e: LibraryEntry, stem: Stem, seconds: Int) {
-        val from = _playing.value?.takeIf { it.key == "${e.id}:${stem.name}" }?.progress ?: 0f
-        seek(e, stem, from + seconds / max(1f, e.durationSec))
-    }
-
     private fun releasePlayer() {
         ticker?.cancel(); ticker = null
         runCatching { player?.release() }

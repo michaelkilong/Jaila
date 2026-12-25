@@ -110,6 +110,20 @@ fun AboutScreen(vm: JailaViewModel, onLicenses: () -> Unit) {
             )
         }
         Spacer(Modifier.height(16.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card).padding(16.dp)) {
+            Text("How it works", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = p.Text)
+            listOf(
+                "Jaila uses machine learning: a neural network (MDX-Net) that learned from many songs what a singing voice sounds like.",
+                "Your song is turned into a picture of its sound, showing every pitch over time.",
+                "The model picks out the voice in that picture, and it is turned back into audio.",
+                "The music track is what remains after the voice is taken away.",
+                "It all runs on your phone. Results are not perfect, especially with echo or choirs.",
+            ).forEach {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = p.Sub, fontSize = 14.sp, lineHeight = 20.sp)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card)) {
             listOf("Bug" to "Report a bug", "Feedback" to "Send feedback").forEach { (kind, label) ->
                 Row(

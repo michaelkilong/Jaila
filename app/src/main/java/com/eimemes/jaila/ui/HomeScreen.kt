@@ -61,7 +61,7 @@ fun HomeScreen(vm: JailaViewModel, onPick: () -> Unit, onSettings: () -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.Text)
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(12.dp))
                 QualityMenu(vm, enabled = job !is JobState.Running)
             }
             Box(

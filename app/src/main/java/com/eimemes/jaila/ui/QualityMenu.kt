@@ -1,5 +1,6 @@
 package com.eimemes.jaila.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eimemes.jaila.data.LargeModel
 import com.eimemes.jaila.data.Quality
 
-/** Faint "Standard ⌄" next to the brand name; tap for the list. */
+/** "Quality ⌄" button next to the brand name; tap for the list of models. */
 @Composable
 fun QualityMenu(vm: JailaViewModel, enabled: Boolean) {
     val p = JColors
@@ -43,11 +44,12 @@ fun QualityMenu(vm: JailaViewModel, enabled: Boolean) {
 
     Box {
         Row(
-            Modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = enabled) { open = true }
-                .heightIn(min = 48.dp).padding(horizontal = 8.dp),
+            Modifier.clip(RoundedCornerShape(10.dp)).border(1.dp, p.Line, RoundedCornerShape(10.dp))
+                .clickable(enabled = enabled) { open = true }
+                .heightIn(min = 36.dp).padding(start = 12.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(download?.let { "$it%" } ?: current.label, fontSize = 20.sp, color = p.Sub)
+            Text(download?.let { "Quality $it%" } ?: "Quality", fontSize = 14.sp, color = p.Sub)
             Spacer(Modifier.width(2.dp))
             Icon(Icons.Rounded.ExpandMore, "Change quality", tint = p.Sub, modifier = Modifier.size(20.dp))
         }

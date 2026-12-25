@@ -120,3 +120,11 @@ The license covers this project's code, not the songs you process.
 - Full settings screen is back, with shorter descriptions.
 - Quality selector (Standard, Good, Advanced) sits next to the app name.
 - Keeps from 0.6.0: save folder, automatic theme, no haptics.
+
+## v1.5.2
+
+Version numbers now start at 1.x (0.5.1 counts as 1.5.1). Features bump the middle number, fixes the last one.
+
+- "Quality" button next to the app name.
+- Shorter song cards; 10-second skip buttons removed (tap or slide the waveform).
+- About explains how the machine learning works.
