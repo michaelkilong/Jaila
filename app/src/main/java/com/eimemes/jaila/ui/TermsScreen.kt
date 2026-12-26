@@ -1,5 +1,10 @@
 package com.eimemes.jaila.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.geometry.CornerRadius
@@ -46,6 +51,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.sin
 
 internal const val TERMS_URL = "https://jaila-ai.vercel.app/terms/"
 internal const val PRIVACY_URL = "https://jaila-ai.vercel.app/privacy/"
@@ -91,7 +98,7 @@ fun TermsScreen(onAccept: () -> Unit) {
                         Text(".Ai", fontSize = 56.sp, fontWeight = FontWeight.ExtraBold, color = p.Accent)
                     }
                     Spacer(Modifier.height(20.dp))
-                    StillWave()
+                    DancingWave()
                     Spacer(Modifier.height(28.dp))
                     Text("Sing.", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.Text)
                     Text("Nothing in the way.", fontSize = 26.sp, fontWeight = FontWeight.Light, color = p.Sub)
@@ -120,16 +127,23 @@ fun TermsScreen(onAccept: () -> Unit) {
     }
 }
 
-/** The intro's little waveform, standing still. */
+/** The intro's little waveform, gently dancing while the person decides. */
 @Composable
-private fun StillWave() {
+private fun DancingWave() {
     val color = JColors.Accent
     val heights = listOf(0.25f, 0.4f, 0.6f, 0.45f, 0.8f, 0.65f, 1f, 0.65f, 0.8f, 0.45f, 0.6f, 0.4f, 0.25f)
+    val time = rememberInfiniteTransition(label = "wave").animateFloat(
+        initialValue = 0f, targetValue = (2.0 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing)),
+        label = "time",
+    )
     Canvas(Modifier.size(width = 150.dp, height = 40.dp)) {
         val slot = size.width / heights.size
         val w = slot * 0.45f
         heights.forEachIndexed { i, share ->
-            val h = size.height * share
+            // each bar moves a little after its neighbour, which reads as a travelling wave
+            val swing = 0.65f + 0.35f * sin(time.value * 2f + i * 0.7f)
+            val h = (size.height * share * swing).coerceAtLeast(w)
             drawRoundRect(color, Offset(i * slot + (slot - w) / 2f, (size.height - h) / 2f), Size(w, h), CornerRadius(w / 2f))
         }
     }
