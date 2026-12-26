@@ -47,11 +47,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 internal const val TERMS_URL = "https://jaila-ai.vercel.app/terms/"
@@ -78,6 +83,14 @@ fun LegalRows() {
 fun TermsScreen(onAccept: () -> Unit) {
     val p = JColors
     var agreed by rememberSaveable { mutableStateOf(false) }
+    // one slow loop; every movement below uses a whole number of turns, so it repeats without a jump
+    val drift = rememberInfiniteTransition(label = "glow").animateFloat(
+        initialValue = 0f, targetValue = (2.0 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(12_000, easing = LinearEasing)),
+        label = "drift",
+    )
+    val glow = p.Accent
+    val strength = if (p.dark) 1f else 0.7f
     val link = TextLinkStyles(style = SpanStyle(color = p.Accent, fontWeight = FontWeight.SemiBold))
     val sentence = buildAnnotatedString {
         append("I have read and agree to the ")
@@ -85,7 +98,13 @@ fun TermsScreen(onAccept: () -> Unit) {
         append(" and ")
         withLink(LinkAnnotation.Url(PRIVACY_URL, link)) { append("Privacy Policy") }
     }
-    Box(Modifier.fillMaxSize().background(p.Bg).systemBarsPadding(), contentAlignment = Alignment.TopCenter) {
+    Box(
+        Modifier.fillMaxSize().background(p.Bg)
+            // drawn before the system-bar padding, so the glow reaches the very bottom edge
+            .drawBehind { drawGlow(glow, drift.value, strength) }
+            .systemBarsPadding(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         Column(Modifier.widthIn(max = 520.dp).fillMaxSize().padding(horizontal = 20.dp)) {
             // scrolls only if the screen is very short, for example in landscape
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -147,4 +166,24 @@ private fun DancingWave() {
             drawRoundRect(color, Offset(i * slot + (slot - w) / 2f, (size.height - h) / 2f), Size(w, h), CornerRadius(w / 2f))
         }
     }
+}
+
+/** Three soft copper clouds that slide and breathe along the bottom of the screen. */
+private fun DrawScope.drawGlow(color: Color, t: Float, strength: Float) {
+    fun cloud(x: Float, y: Float, radius: Float, alpha: Float) {
+        val center = Offset(size.width * x, size.height * y)
+        val r = maxOf(size.width, size.height * 0.6f) * radius
+        drawCircle(
+            Brush.radialGradient(
+                0f to color.copy(alpha = alpha * strength),
+                0.5f to color.copy(alpha = alpha * strength * 0.4f),
+                1f to color.copy(alpha = 0f),
+                center = center, radius = r,
+            ),
+            radius = r, center = center,
+        )
+    }
+    cloud(0.20f + 0.18f * sin(t), 1.02f + 0.04f * cos(t), 0.80f, 0.34f + 0.08f * sin(t * 2f))
+    cloud(0.82f + 0.16f * cos(t), 0.98f + 0.05f * sin(t * 2f), 0.70f, 0.26f + 0.08f * cos(t))
+    cloud(0.50f + 0.30f * sin(t + 2f), 1.10f + 0.03f * sin(t), 0.90f, 0.28f)
 }

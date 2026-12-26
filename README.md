@@ -142,3 +142,7 @@ Version numbers now start at 1.x (0.5.1 counts as 1.5.1). Features bump the midd
 ## v1.6.1
 
 - The waveform on the welcome screen is animated.
+
+## v1.6.2
+
+- Slowly moving copper glow on the welcome screen.
