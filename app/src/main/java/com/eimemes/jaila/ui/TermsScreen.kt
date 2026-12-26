@@ -1,5 +1,15 @@
 package com.eimemes.jaila.ui
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,13 +43,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private const val TERMS_URL = "https://jaila-ai.vercel.app/terms/"
-private const val PRIVACY_URL = "https://jaila-ai.vercel.app/privacy/"
+internal const val TERMS_URL = "https://jaila-ai.vercel.app/terms/"
+internal const val PRIVACY_URL = "https://jaila-ai.vercel.app/privacy/"
 
 /** Rows that open the full Terms and Privacy Policy in the browser. */
 @Composable
@@ -63,48 +71,38 @@ fun LegalRows() {
 fun TermsScreen(onAccept: () -> Unit) {
     val p = JColors
     var agreed by rememberSaveable { mutableStateOf(false) }
+    val link = TextLinkStyles(style = SpanStyle(color = p.Accent, fontWeight = FontWeight.SemiBold))
+    val sentence = buildAnnotatedString {
+        append("I have read and agree to the ")
+        withLink(LinkAnnotation.Url(TERMS_URL, link)) { append("Terms of Use") }
+        append(" and ")
+        withLink(LinkAnnotation.Url(PRIVACY_URL, link)) { append("Privacy Policy") }
+    }
     Box(Modifier.fillMaxSize().background(p.Bg).systemBarsPadding(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 520.dp).fillMaxSize().padding(horizontal = 20.dp)) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Spacer(Modifier.height(40.dp))
-                Row {
-                    Text("Jaila", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = p.Text)
-                    Text(".Ai", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = p.Accent)
+            // scrolls only if the screen is very short, for example in landscape
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Row {
+                        Text("Jaila", fontSize = 56.sp, fontWeight = FontWeight.ExtraBold, color = p.Text)
+                        Text(".Ai", fontSize = 56.sp, fontWeight = FontWeight.ExtraBold, color = p.Accent)
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    StillWave()
+                    Spacer(Modifier.height(28.dp))
+                    Text("Sing.", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.Text)
+                    Text("Nothing in the way.", fontSize = 26.sp, fontWeight = FontWeight.Light, color = p.Sub)
                 }
-                Spacer(Modifier.height(8.dp))
-                Text("Before you start", fontSize = 20.sp, color = p.Sub)
-                Spacer(Modifier.height(24.dp))
-                listOf(
-                    "Your songs" to "They stay on your device. No accounts, ads or tracking.",
-                    "Internet" to "Used to download the Advanced model, to send reports you choose to send, and to open links.",
-                    "Music rights" to "Only use songs you are allowed to use, especially when sharing or performing.",
-                    "Beta app" to "Provided as it is. Results may not be perfect.",
-                ).forEach { (title, text) ->
-                    Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = p.Text)
-                    Text(text, fontSize = 14.sp, lineHeight = 20.sp, color = p.Sub)
-                    Spacer(Modifier.height(16.dp))
-                }
-                Spacer(Modifier.height(4.dp))
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card)) {
-                    LegalRows()
-                }
-                Spacer(Modifier.height(16.dp))
             }
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                    .toggleable(value = agreed, role = Role.Checkbox) { agreed = it }
-                    .padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(
-                    checked = agreed, onCheckedChange = null,
+                    checked = agreed, onCheckedChange = { agreed = it },
                     colors = CheckboxDefaults.colors(checkedColor = p.Accent, uncheckedColor = p.Sub, checkmarkColor = p.OnAccent),
                 )
-                Text(
-                    "I have read and agree to the Terms of Use and Privacy Policy",
-                    fontSize = 14.sp, lineHeight = 20.sp, color = p.Text,
-                    modifier = Modifier.padding(start = 12.dp),
-                )
+                Text(sentence, fontSize = 14.sp, lineHeight = 20.sp, color = p.Text, modifier = Modifier.padding(start = 4.dp))
             }
             Button(
                 onClick = onAccept,
@@ -114,10 +112,25 @@ fun TermsScreen(onAccept: () -> Unit) {
                     containerColor = p.Accent, contentColor = p.OnAccent,
                     disabledContainerColor = p.Card, disabledContentColor = p.Sub,
                 ),
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp).height(52.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).height(52.dp),
             ) {
                 Text("Continue", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
+        }
+    }
+}
+
+/** The intro's little waveform, standing still. */
+@Composable
+private fun StillWave() {
+    val color = JColors.Accent
+    val heights = listOf(0.25f, 0.4f, 0.6f, 0.45f, 0.8f, 0.65f, 1f, 0.65f, 0.8f, 0.45f, 0.6f, 0.4f, 0.25f)
+    Canvas(Modifier.size(width = 150.dp, height = 40.dp)) {
+        val slot = size.width / heights.size
+        val w = slot * 0.45f
+        heights.forEachIndexed { i, share ->
+            val h = size.height * share
+            drawRoundRect(color, Offset(i * slot + (slot - w) / 2f, (size.height - h) / 2f), Size(w, h), CornerRadius(w / 2f))
         }
     }
 }

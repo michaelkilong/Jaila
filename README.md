@@ -137,4 +137,4 @@ Version numbers now start at 1.x (0.5.1 counts as 1.5.1). Features bump the midd
 ## v1.6.0
 
 - Terms of Use and Privacy Policy must be accepted on first launch (raise `TERMS_VERSION` in `data/Settings.kt` to ask again).
-- Links to both on the About screen.
+- Links to both on the About screen and in Settings.

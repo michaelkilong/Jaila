@@ -36,6 +36,9 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -63,6 +66,7 @@ import com.eimemes.jaila.data.OutputFormat
 fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit, onLicenses: () -> Unit) {
     val ctx = LocalContext.current
     val p = JColors
+    val browser = LocalUriHandler.current
     val format by vm.format.collectAsStateWithLifecycle()
     val kbps by vm.mp3Kbps.collectAsStateWithLifecycle()
     val neural by vm.neuralEngine.collectAsStateWithLifecycle()
@@ -123,6 +127,10 @@ fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit, onLicenses: () -> Uni
 
             Section("ABOUT") {
                 SettingRow(Icons.Rounded.Info, "Version", value = version)
+                Divider()
+                SettingRow(Icons.Rounded.Gavel, "Terms of Use", onClick = { runCatching { browser.openUri(TERMS_URL) } }, chevron = true)
+                Divider()
+                SettingRow(Icons.Rounded.PrivacyTip, "Privacy Policy", onClick = { runCatching { browser.openUri(PRIVACY_URL) } }, chevron = true)
                 Divider()
                 SettingRow(Icons.Rounded.Description, "Open source licenses", onClick = onLicenses, chevron = true)
             }
