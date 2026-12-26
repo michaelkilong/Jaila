@@ -1,0 +1,17 @@
+# Changelog
+
+Before tagging a release, add a section on top with the same number, like "## 1.6.3", and one "- " line per change.
+GitHub puts it on the release and the website shows it.
+
+## 1.6.2
+
+- Moving copper glow on the welcome screen.
+
+## 1.6.1
+
+- Animated waveform on the welcome screen.
+
+## 1.6.0
+
+- Terms and Privacy agreement on first launch.
+- Links to both in About and Settings.
