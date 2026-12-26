@@ -90,7 +90,7 @@ class SeparationService : Service() {
                 { JobRepository.cancelRequested },
             )
 
-            CrashGuard.stage(this, "Loading model (${if (app.settings.neuralEngine.value) "Neural Engine" else "CPU"})")
+            CrashGuard.stage(this, "Loading model (${if (app.settings.neuralEngine.value) "Speed boost" else "CPU"})")
             update(title, "Loading model", 0.08f, null)
             val entry = OnnxSeparator(this, cfg, app.settings.neuralEngine.value).use { sep ->
                 CrashGuard.stage(this, "Separating (${sep.accelerator})")

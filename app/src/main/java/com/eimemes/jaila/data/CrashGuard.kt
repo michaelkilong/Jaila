@@ -9,7 +9,7 @@ import java.io.File
 /**
  * Finds out WHY a separation run died. A native crash or an out-of-memory kill cannot be caught in Kotlin,
  * so we leave a "running" marker before a job and remove it after. If the marker is still there on next
- * launch, the previous run was killed: we collect the Android exit reason and turn the Neural Engine off.
+ * launch, the previous run was killed: we collect the Android exit reason and turn Speed boost off.
  */
 object CrashGuard {
     private const val PREFS = "jaila_guard"
@@ -29,7 +29,7 @@ object CrashGuard {
     fun stage(ctx: Context, s: String) { sp(ctx).edit().putString("stage", s).commit() }
     fun end(ctx: Context) { sp(ctx).edit().putBoolean("running", false).commit() }
 
-    /** Returns a report if the last run died unexpectedly (and disables Neural Engine), else null. */
+    /** Returns a report if the last run died unexpectedly (and disables Speed boost), else null. */
     fun consume(ctx: Context, settings: Settings): String? {
         val p = sp(ctx)
         val javaCrash = File(ctx.filesDir, "last_crash.txt")
@@ -38,7 +38,7 @@ object CrashGuard {
         val sb = StringBuilder()
         sb.append("Jaila ").append(runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()).append('\n')
         sb.append("Stage when it stopped: ").append(p.getString("stage", "unknown")).append('\n')
-        sb.append("Neural Engine was: ").append(if (settings.neuralEngine.value) "on" else "off").append('\n')
+        sb.append("Speed boost was: ").append(if (settings.neuralEngine.value) "on" else "off").append('\n')
         val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val mi = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
         sb.append("Device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)

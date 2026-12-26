@@ -9,7 +9,7 @@ import java.io.File
 import java.nio.FloatBuffer
 import kotlin.math.max
 
-/** Wraps an ONNX Runtime session. Tries NNAPI first (the "Neural Engine" toggle), falls back to CPU. */
+/** Wraps an ONNX Runtime session. Tries NNAPI first (the "Speed boost" toggle), falls back to CPU. */
 class OnnxSeparator(private val ctx: Context, private val cfg: ModelConfig, useNnapi: Boolean) : AutoCloseable {
     private val isLowRam: Boolean = (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).let { am ->
         am.isLowRamDevice || android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.totalMem < 3_500_000_000L

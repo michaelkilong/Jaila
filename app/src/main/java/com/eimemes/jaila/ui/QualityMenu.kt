@@ -1,6 +1,5 @@
 package com.eimemes.jaila.ui
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,14 +43,14 @@ fun QualityMenu(vm: JailaViewModel, enabled: Boolean) {
 
     Box {
         Row(
-            Modifier.clip(RoundedCornerShape(10.dp)).border(1.dp, p.Line, RoundedCornerShape(10.dp))
+            Modifier.clip(RoundedCornerShape(10.dp))
                 .clickable(enabled = enabled) { open = true }
-                .heightIn(min = 36.dp).padding(start = 12.dp, end = 8.dp),
+                .heightIn(min = 36.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(download?.let { "Quality $it%" } ?: "Quality", fontSize = 14.sp, color = p.Sub)
+            Text(download?.let { "Quality $it%" } ?: "Quality", fontSize = 17.sp, color = p.Sub)
             Spacer(Modifier.width(2.dp))
-            Icon(Icons.Rounded.ExpandMore, "Change quality", tint = p.Sub, modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.ExpandMore, "Change quality", tint = p.Sub, modifier = Modifier.size(22.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = p.Card) {
             val ready = vm.advancedReady()

@@ -95,7 +95,7 @@ fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit, onLicenses: () -> Uni
             }
 
             Section("PROCESSING") {
-                SettingRow(Icons.Rounded.Memory, "Neural Engine", toggle = neural, onToggle = vm::setNeuralEngine)
+                SettingRow(Icons.Rounded.Memory, "Speed boost", toggle = neural, onToggle = vm::setNeuralEngine)
             }
             Caption("Faster on some phones. Turn off if it crashes.")
 

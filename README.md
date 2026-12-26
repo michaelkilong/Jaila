@@ -128,3 +128,8 @@ Version numbers now start at 1.x (0.5.1 counts as 1.5.1). Features bump the midd
 - "Quality" button next to the app name.
 - Shorter song cards; 10-second skip buttons removed (tap or slide the waveform).
 - About explains how the machine learning works.
+
+## v1.5.3
+
+- Quality button without a border, with larger text.
+- "Neural Engine" is now called "Speed boost".
