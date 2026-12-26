@@ -18,6 +18,9 @@ enum class OutputFormat(val label: String, val ext: String, val mime: String) {
 
 enum class Quality(val label: String) { Standard("Standard"), Good("Good"), Advanced("Advanced") }
 
+/** Raise this by one when the Terms or Privacy Policy change, so people are asked to agree again. */
+const val TERMS_VERSION = 1
+
 class Settings(ctx: Context) {
     private val sp = ctx.getSharedPreferences("jaila", Context.MODE_PRIVATE)
 
@@ -41,6 +44,9 @@ class Settings(ctx: Context) {
     /** Folder picked by the user (tree URI), or null for the default Music/Jaila. */
     val saveFolder = MutableStateFlow(sp.getString("save_folder", null))
     fun setSaveFolder(v: String?) { sp.edit().putString("save_folder", v).apply(); saveFolder.value = v }
+
+    val termsAccepted = MutableStateFlow(sp.getInt("terms_version", 0) >= TERMS_VERSION)
+    fun acceptTerms() { sp.edit().putInt("terms_version", TERMS_VERSION).apply(); termsAccepted.value = true }
 
     val largeModel = MutableStateFlow(sp.getBoolean("large_model", false))
     val blending = MutableStateFlow(sp.getBoolean("blending", false) || largeModel.value)

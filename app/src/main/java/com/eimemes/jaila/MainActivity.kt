@@ -15,6 +15,7 @@ import com.eimemes.jaila.ui.JailaRoot
 import com.eimemes.jaila.ui.JailaTheme
 import com.eimemes.jaila.ui.JailaViewModel
 import com.eimemes.jaila.ui.SplashIntro
+import com.eimemes.jaila.ui.TermsScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,8 +25,15 @@ class MainActivity : ComponentActivity() {
             val vm: JailaViewModel = viewModel()
             JailaTheme {
                 var splash by rememberSaveable { mutableStateOf(true) }
-                Crossfade(splash, label = "splash") { showing ->
-                    if (showing) SplashIntro { splash = false } else JailaRoot(vm)
+                val accepted by vm.termsAccepted.collectAsStateWithLifecycle()
+                // 0 = intro, 1 = terms (nothing else is reachable until agreed), 2 = the app
+                val screen = if (splash) 0 else if (!accepted) 1 else 2
+                Crossfade(screen, label = "screen") { s ->
+                    when (s) {
+                        0 -> SplashIntro { splash = false }
+                        1 -> TermsScreen(onAccept = vm::acceptTerms)
+                        else -> JailaRoot(vm)
+                    }
                 }
             }
         }

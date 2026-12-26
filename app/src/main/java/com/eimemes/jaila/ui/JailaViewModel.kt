@@ -239,6 +239,8 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---- settings / storage ------------------------------------------------
+    val termsAccepted = settings.termsAccepted
+    fun acceptTerms() = settings.acceptTerms()
     fun setNeuralEngine(v: Boolean) = settings.setNeuralEngine(v)
     fun setMp3Kbps(v: Int) = settings.setMp3Kbps(v)
     fun setFormat(v: OutputFormat) = settings.setFormat(v)
