@@ -35,11 +35,10 @@ import com.eimemes.jaila.data.Quality
 @Composable
 fun QualityMenu(vm: JailaViewModel, enabled: Boolean) {
     val p = JColors
-    val blending by vm.blending.collectAsStateWithLifecycle()
     val large by vm.largeModel.collectAsStateWithLifecycle()
     val download by vm.download.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf(false) }
-    val current = if (large) Quality.Advanced else if (blending) Quality.Good else Quality.Standard
+    val current = if (large) Quality.Advanced else Quality.Standard
 
     Box {
         Row(
@@ -57,7 +56,6 @@ fun QualityMenu(vm: JailaViewModel, enabled: Boolean) {
             Quality.entries.forEach { q ->
                 val note = when (q) {
                     Quality.Standard -> "Fastest"
-                    Quality.Good -> "Smoother, slower"
                     Quality.Advanced -> when {
                         download != null -> "Downloading"
                         ready -> "Cleanest · Downloaded"

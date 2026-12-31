@@ -90,17 +90,17 @@ class SeparationService : Service() {
                 { JobRepository.cancelRequested },
             )
 
-            CrashGuard.stage(this, "Loading model (${if (app.settings.neuralEngine.value) "Speed boost" else "CPU"})")
+            CrashGuard.stage(this, "Loading model")
             update(title, "Loading model", 0.08f, null)
-            val entry = OnnxSeparator(this, cfg, app.settings.neuralEngine.value).use { sep ->
-                CrashGuard.stage(this, "Separating (${sep.accelerator})")
-                update(title, "Separating", 0.1f, sep.accelerator)
+            val entry = OnnxSeparator(this, cfg).use { sep ->
+                CrashGuard.stage(this, "Separating")
+                update(title, "Separating", 0.1f, null)
                 PcmFile(tmp).use { pcm ->
-                    val out = SeparationPipeline(cfg, sep, app.settings.blending.value).run(
+                    val out = SeparationPipeline(cfg, sep, blend = cfg == LargeModel.config).run(
                         pcm,
                         app.library.stemFile(id, Stem.Vocals),
                         app.library.stemFile(id, Stem.Instrumental),
-                        { update(title, "Separating · ${sep.accelerator}", 0.1f + it * 0.9f, sep.accelerator) },
+                        { update(title, "Separating", 0.1f + it * 0.9f, null) },
                         { JobRepository.cancelRequested },
                     )
                     LibraryEntry(id, title, System.currentTimeMillis(), out.durationSec, out.vocalPeaks, out.instPeaks)

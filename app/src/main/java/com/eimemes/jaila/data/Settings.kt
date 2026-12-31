@@ -1,6 +1,5 @@
 package com.eimemes.jaila.data
 
-import android.app.ActivityManager
 import android.content.Context
 import com.eimemes.jaila.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,21 +15,13 @@ enum class OutputFormat(val label: String, val ext: String, val mime: String) {
     }
 }
 
-enum class Quality(val label: String) { Standard("Standard"), Good("Good"), Advanced("Advanced") }
+enum class Quality(val label: String) { Standard("Standard"), Advanced("Advanced") }
 
 /** Raise this by one when the Terms or Privacy Policy change, so people are asked to agree again. */
 const val TERMS_VERSION = 1
 
 class Settings(ctx: Context) {
     private val sp = ctx.getSharedPreferences("jaila", Context.MODE_PRIVATE)
-
-    private val lowRam = (ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).let { am ->
-        am.isLowRamDevice || ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.totalMem < 3_500_000_000L
-    }
-
-    /** Off by default on low-memory devices; also switched off after a crash. */
-    val neuralEngine = MutableStateFlow(sp.getBoolean("neural", !lowRam))
-    fun setNeuralEngine(v: Boolean) { sp.edit().putBoolean("neural", v).apply(); neuralEngine.value = v }
 
     val format = MutableStateFlow(
         runCatching { OutputFormat.valueOf(sp.getString("format", null) ?: "WAV") }
@@ -49,7 +40,5 @@ class Settings(ctx: Context) {
     fun acceptTerms() { sp.edit().putInt("terms_version", TERMS_VERSION).apply(); termsAccepted.value = true }
 
     val largeModel = MutableStateFlow(sp.getBoolean("large_model", false))
-    val blending = MutableStateFlow(sp.getBoolean("blending", false) || largeModel.value)
-    fun setBlending(v: Boolean) { sp.edit().putBoolean("blending", v).apply(); blending.value = v }
     fun setLargeModel(v: Boolean) { sp.edit().putBoolean("large_model", v).apply(); largeModel.value = v }
 }

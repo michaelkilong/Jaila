@@ -18,7 +18,7 @@ Jaila/
         └── java/com/eimemes/jaila/
             ├── MainActivity.kt, JailaApp.kt
             ├── audio/       AudioDecoder (MediaCodec + resample), Fft, Stft, PcmFile, WavWriter
-            ├── separation/  ModelConfig/ModelStore, OnnxSeparator (NNAPI->CPU), SeparationPipeline
+            ├── separation/  ModelConfig/ModelStore, OnnxSeparator (CPU), SeparationPipeline
             ├── service/     SeparationService (foreground), JobState/JobRepository
             ├── data/        Settings (SharedPreferences), Library (JSON file)
             ├── export/      StemExporter (MediaStore -> Music/Jaila)
@@ -63,7 +63,7 @@ Theme switch, MP3/FLAC export, overlap-add for higher quality. Saving goes to Mu
   MP3 is off by default. Set repo variable `ENABLE_MP3` = `true` (Settings → Variables → Actions) to build it in.
   LAME is LGPL-3.0; the in-app licence screen lists it automatically when enabled.
 - **Open source licences**: About → Open source licenses.
-- **Low-RAM devices (2 GB)**: if loading the model crashes, turn off Neural Engine, or use the smaller
+- **Low-RAM devices (2 GB)**: if loading the model crashes, use Standard quality, or the smaller
   `UVR_MDXNET_9482.onnx` model (set `MODEL_URL` and edit `model.json`: n_fft 4096, hop 1024, dim_f 2048, dim_t 256).
 
 ## v0.3

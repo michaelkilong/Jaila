@@ -3,7 +3,6 @@ package com.eimemes.jaila.ui
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Switch
@@ -69,7 +68,6 @@ fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit, onLicenses: () -> Uni
     val browser = LocalUriHandler.current
     val format by vm.format.collectAsStateWithLifecycle()
     val kbps by vm.mp3Kbps.collectAsStateWithLifecycle()
-    val neural by vm.neuralEngine.collectAsStateWithLifecycle()
     val folder by vm.saveFolder.collectAsStateWithLifecycle()
     var cacheBytes by remember { mutableLongStateOf(vm.cacheBytes()) }
     var dialog by remember { mutableStateOf<String?>(null) }
@@ -97,11 +95,6 @@ fun SettingsScreen(vm: JailaViewModel, onDone: () -> Unit, onLicenses: () -> Uni
                     SettingRow(Icons.Rounded.GraphicEq, "MP3 quality", value = "$kbps kbps", onClick = { dialog = "kbps" })
                 }
             }
-
-            Section("PROCESSING") {
-                SettingRow(Icons.Rounded.Memory, "Speed boost", toggle = neural, onToggle = vm::setNeuralEngine)
-            }
-            Caption("Faster on some phones. Turn off if it crashes.")
 
             Section("STORAGE") {
                 SettingRow(

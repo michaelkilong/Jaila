@@ -41,12 +41,10 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
 
     val library = store.entries
     val job = JobRepository.state
-    val neuralEngine = settings.neuralEngine
     val format = settings.format
     val mp3Kbps = settings.mp3Kbps
     val crashReport = MutableStateFlow(ctx.jaila.crashReport)
     fun dismissCrash() { ctx.jaila.crashReport = null; crashReport.value = null }
-    val blending = settings.blending
     val largeModel = settings.largeModel
 
     /** null = not downloading, else percent. */
@@ -60,7 +58,6 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
         wantAdvanced = q == Quality.Advanced
         if (q != Quality.Advanced) {
             settings.setLargeModel(false)
-            settings.setBlending(q == Quality.Good)
             return
         }
         if (advancedReady()) { useAdvanced(); return }
@@ -81,7 +78,6 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun useAdvanced() {
         settings.setLargeModel(true)
-        settings.setBlending(true)
     }
 
     fun sendReport(kind: String, message: String, crash: String) {
@@ -241,7 +237,6 @@ class JailaViewModel(app: Application) : AndroidViewModel(app) {
     // ---- settings / storage ------------------------------------------------
     val termsAccepted = settings.termsAccepted
     fun acceptTerms() = settings.acceptTerms()
-    fun setNeuralEngine(v: Boolean) = settings.setNeuralEngine(v)
     fun setMp3Kbps(v: Int) = settings.setMp3Kbps(v)
     fun setFormat(v: OutputFormat) = settings.setFormat(v)
 
