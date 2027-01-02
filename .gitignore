@@ -9,3 +9,7 @@ captures/
 .cxx/
 # model weights are fetched by CI (see README) - do not commit big binaries
 app/src/main/assets/models/*.onnx
+
+# signing keys never go in git
+*.jks
+*.keystore
