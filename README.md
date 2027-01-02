@@ -92,7 +92,7 @@ Theme switch, MP3/FLAC export, overlap-add for higher quality. Saving goes to Mu
 
 ## License
 
-Jaila.Ai is licensed under the **GNU Affero General Public License v3.0** (AGPL-3.0-only). See [LICENSE](LICENSE).
+Jaila.Ai is licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 Copyright (C) 2026 michaelkilong
 

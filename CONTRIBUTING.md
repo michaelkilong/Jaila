@@ -51,4 +51,4 @@ Code is in `app/src/main/java/com/eimemes/jaila/`:
 
 ## License
 
-Jaila.Ai is licensed under [AGPL-3.0](LICENSE). By contributing, you agree that your work is released under the same license.
+Jaila.Ai is licensed under [Apache 2.0](LICENSE). By contributing, you agree that your work is released under the same license.

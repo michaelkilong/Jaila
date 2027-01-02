@@ -7,6 +7,7 @@ GitHub puts it on the release and the website shows it.
 
 - New floating tab bar that your content scrolls behind.
 - Smooth animations when moving between screens.
+- Jaila is now licensed under Apache 2.0.
 
 ## 1.6.4
 
