@@ -54,6 +54,7 @@ fun JailaRoot(vm: JailaViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showLicenses by rememberSaveable { mutableStateOf(false) }
+    var showCreate by rememberSaveable { mutableStateOf(false) }
     val open by vm.openEntry.collectAsStateWithLifecycle()
     val job by vm.job.collectAsStateWithLifecycle()
 
@@ -116,6 +117,11 @@ fun JailaRoot(vm: JailaViewModel) {
         SettingsScreen(vm, onDone = { showSettings = false }, onLicenses = { showLicenses = true })
         return
     }
+    if (showCreate) {
+        BackHandler { showCreate = false }
+        CreateScreen(onBack = { showCreate = false })
+        return
+    }
     if (open != null) BackHandler { vm.close() }
 
     Scaffold(
@@ -142,7 +148,7 @@ fun JailaRoot(vm: JailaViewModel) {
             val e = open
             when {
                 e != null -> ResultScreen(vm, e)
-                tab == Tab.Home -> HomeScreen(vm, onPick = { picker.launch(arrayOf("audio/*")) }, onSettings = { showSettings = true })
+                tab == Tab.Home -> HomeScreen(vm, onPick = { picker.launch(arrayOf("audio/*")) }, onSettings = { showSettings = true }, onCreate = { showCreate = true })
                 tab == Tab.Stems -> StemsScreen(vm)
                 else -> AboutScreen(vm, onLicenses = { showLicenses = true })
             }
