@@ -7,7 +7,14 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -18,27 +25,26 @@ import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eimemes.jaila.data.LibraryEntry
 import com.eimemes.jaila.service.JobState
 
 enum class Tab(val label: String, val icon: ImageVector) {
@@ -56,6 +62,7 @@ fun JailaRoot(vm: JailaViewModel) {
     var showLicenses by rememberSaveable { mutableStateOf(false) }
     val open by vm.openEntry.collectAsStateWithLifecycle()
     val job by vm.job.collectAsStateWithLifecycle()
+    val saved = rememberSaveableStateHolder() // each page keeps its scroll position
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -120,31 +127,36 @@ fun JailaRoot(vm: JailaViewModel) {
 
     Scaffold(
         containerColor = p.Bg,
-        bottomBar = {
-            NavigationBar(containerColor = p.Card, tonalElevation = 0.dp) {
-                Tab.entries.forEach { t ->
-                    NavigationBarItem(
-                        selected = tab == t,
-                        onClick = { vm.close(); tab = t },
-                        icon = { Icon(t.icon, t.label) },
-                        label = { Text(t.label, fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = p.Accent, selectedTextColor = p.Accent,
-                            unselectedIconColor = p.Sub, unselectedTextColor = p.Sub,
-                            indicatorColor = Color.Transparent,
-                        ),
-                    )
-                }
-            }
-        },
+        bottomBar = { IslandBar(tab) { vm.close(); tab = it } },
     ) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad)) {
-            val e = open
-            when {
-                e != null -> ResultScreen(vm, e)
-                tab == Tab.Home -> HomeScreen(vm, onPick = { picker.launch(arrayOf("audio/*")) }, onSettings = { showSettings = true })
-                tab == Tab.Stems -> StemsScreen(vm)
-                else -> AboutScreen(vm, onLicenses = { showLicenses = true })
+        // Only the top and sides are padded: the page runs on under the floating bar.
+        val side = LocalLayoutDirection.current
+        CompositionLocalProvider(LocalBarSpace provides pad.calculateBottomPadding()) {
+            AnimatedContent(
+                targetState = open ?: tab,
+                modifier = Modifier.fillMaxSize().padding(
+                    start = pad.calculateStartPadding(side),
+                    top = pad.calculateTopPadding(),
+                    end = pad.calculateEndPadding(side),
+                ),
+                transitionSpec = {
+                    // slide the way you are going: a later tab or an opened song comes from the right
+                    fun place(s: Any) = if (s is Tab) s.ordinal else Tab.entries.size
+                    val way = if (place(targetState) > place(initialState)) 1 else -1
+                    (fadeIn(tween(240, delayMillis = 60)) + slideInHorizontally(tween(300)) { way * it / 10 }) togetherWith
+                        fadeOut(tween(120))
+                },
+                contentKey = { if (it is LibraryEntry) it.id else it },
+                label = "page",
+            ) { page ->
+                saved.SaveableStateProvider(if (page is LibraryEntry) page.id else (page as Tab).name) {
+                    when {
+                        page is LibraryEntry -> ResultScreen(vm, page)
+                        page == Tab.Home -> HomeScreen(vm, onPick = { picker.launch(arrayOf("audio/*")) }, onSettings = { showSettings = true })
+                        page == Tab.Stems -> StemsScreen(vm)
+                        else -> AboutScreen(vm, onLicenses = { showLicenses = true })
+                    }
+                }
             }
         }
     }

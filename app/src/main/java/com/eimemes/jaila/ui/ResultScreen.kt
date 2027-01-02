@@ -91,7 +91,7 @@ fun ResultScreen(vm: JailaViewModel, e: LibraryEntry) {
             Spacer(Modifier.width(10.dp))
             Text("Save both · ${format.label}", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = p.OnAccent)
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(24.dp + LocalBarSpace.current))
     }
 }
 

@@ -106,7 +106,7 @@ fun HomeScreen(vm: JailaViewModel, onPick: () -> Unit, onSettings: () -> Unit) {
                 if (idx < minOf(library.size, 3) - 1) HorizontalDivider(Modifier.padding(start = 54.dp), thickness = 0.5.dp, color = p.Line)
             }
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(24.dp + LocalBarSpace.current))
     }
 }
 

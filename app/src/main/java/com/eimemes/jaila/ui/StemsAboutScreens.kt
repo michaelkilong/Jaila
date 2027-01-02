@@ -77,6 +77,7 @@ fun StemsScreen(vm: JailaViewModel) {
                 )
             }
         }
+        Spacer(Modifier.height(12.dp + LocalBarSpace.current))
     }
 
     toDelete?.let { e ->
@@ -151,6 +152,6 @@ fun AboutScreen(vm: JailaViewModel, onLicenses: () -> Unit) {
         val ctx = LocalContext.current
         val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty() }
         Text("Version $version", fontSize = 13.sp, color = p.Sub, modifier = Modifier.padding(start = 16.dp))
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(24.dp + LocalBarSpace.current))
     }
 }
