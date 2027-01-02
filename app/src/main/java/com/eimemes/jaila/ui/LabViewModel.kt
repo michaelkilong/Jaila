@@ -1,7 +1,6 @@
 package com.eimemes.jaila.ui
 
 import android.app.Application
-import android.content.Context
 import android.media.MediaPlayer
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -28,10 +27,8 @@ data class LabTrack(val title: String, val peaks: List<Float>, val seconds: Floa
 class LabViewModel(app: Application) : AndroidViewModel(app) {
     private val ctx get() = getApplication<Application>()
     private val settings = ctx.jaila.settings
-    private val prefs = ctx.getSharedPreferences("jaila_lab", Context.MODE_PRIVATE)
     private val file = File(ctx.filesDir, "lab.wav")
 
-    val token = MutableStateFlow(prefs.getString("token", "") ?: "")
     val busy = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)
     val track = MutableStateFlow<LabTrack?>(null)
@@ -44,10 +41,9 @@ class LabViewModel(app: Application) : AndroidViewModel(app) {
     private var player: MediaPlayer? = null
     private var ticker: Job? = null
 
-    fun setToken(v: String) {
-        prefs.edit().putString("token", v.trim()).apply()
-        token.value = v.trim()
-        error.value = null
+    init {
+        // an earlier lab build kept a token here; nothing needs it now
+        ctx.deleteSharedPreferences("jaila_lab")
     }
 
     fun create(r: LabClient.Request) {
@@ -57,7 +53,7 @@ class LabViewModel(app: Application) : AndroidViewModel(app) {
         error.value = null
         note.value = null
         track.value = null
-        val c = LabClient(token.value)
+        val c = LabClient()
         client = c
         work = viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {

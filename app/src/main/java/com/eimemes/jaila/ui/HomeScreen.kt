@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Settings
@@ -44,7 +43,7 @@ import com.eimemes.jaila.data.Stem
 import com.eimemes.jaila.service.JobState
 
 @Composable
-fun HomeScreen(vm: JailaViewModel, onPick: () -> Unit, onSettings: () -> Unit, onCreate: () -> Unit) {
+fun HomeScreen(vm: JailaViewModel, onPick: () -> Unit, onSettings: () -> Unit) {
     val job by vm.job.collectAsStateWithLifecycle()
     val library by vm.library.collectAsStateWithLifecycle()
     val playing by vm.playing.collectAsStateWithLifecycle()
@@ -82,8 +81,6 @@ fun HomeScreen(vm: JailaViewModel, onPick: () -> Unit, onSettings: () -> Unit, o
             is JobState.Failed -> ErrorCard(j.message, onDismiss = vm::consumeJob)
             else -> PickCard { onPick() }
         }
-        Spacer(Modifier.height(10.dp))
-        CreateCard(onCreate)
 
         Spacer(Modifier.height(32.dp))
         Text("RECENT", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = p.Sub, letterSpacing = 1.sp, modifier = Modifier.padding(start = 8.dp))
@@ -124,22 +121,6 @@ private fun PickCard(onClick: () -> Unit) {
         Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
             Text("Pick a song", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = p.Text)
             Text("From your library", fontSize = 14.sp, color = p.Sub)
-        }
-        Icon(Icons.Rounded.ChevronRight, null, tint = p.Sub)
-    }
-}
-
-@Composable
-private fun CreateCard(onClick: () -> Unit) {
-    val p = JColors
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.Card).clickable(onClick = onClick).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Tile(Icons.Rounded.AutoAwesome, p.AccentDim, p.Accent, iconSize = 24.dp)
-        Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
-            Text("Create a track", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = p.Text)
-            Text("Lab prototype, needs internet", fontSize = 14.sp, color = p.Sub)
         }
         Icon(Icons.Rounded.ChevronRight, null, tint = p.Sub)
     }

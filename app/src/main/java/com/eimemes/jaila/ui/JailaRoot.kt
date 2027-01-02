@@ -8,33 +8,32 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -43,10 +42,12 @@ import com.eimemes.jaila.service.JobState
 
 enum class Tab(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Rounded.Home),
+    Create("Create", Icons.Rounded.AutoAwesome),
     Stems("Stems", Icons.Rounded.Layers),
     About("About", Icons.Rounded.Info),
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun JailaRoot(vm: JailaViewModel) {
     val ctx = LocalContext.current
@@ -54,7 +55,7 @@ fun JailaRoot(vm: JailaViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showLicenses by rememberSaveable { mutableStateOf(false) }
-    var showCreate by rememberSaveable { mutableStateOf(false) }
+    val saved = rememberSaveableStateHolder() // keeps what was typed on Create when switching tabs
     val open by vm.openEntry.collectAsStateWithLifecycle()
     val job by vm.job.collectAsStateWithLifecycle()
 
@@ -117,38 +118,18 @@ fun JailaRoot(vm: JailaViewModel) {
         SettingsScreen(vm, onDone = { showSettings = false }, onLicenses = { showLicenses = true })
         return
     }
-    if (showCreate) {
-        BackHandler { showCreate = false }
-        CreateScreen(onBack = { showCreate = false })
-        return
-    }
     if (open != null) BackHandler { vm.close() }
 
     Scaffold(
         containerColor = p.Bg,
-        bottomBar = {
-            NavigationBar(containerColor = p.Card, tonalElevation = 0.dp) {
-                Tab.entries.forEach { t ->
-                    NavigationBarItem(
-                        selected = tab == t,
-                        onClick = { vm.close(); tab = t },
-                        icon = { Icon(t.icon, t.label) },
-                        label = { Text(t.label, fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = p.Accent, selectedTextColor = p.Accent,
-                            unselectedIconColor = p.Sub, unselectedTextColor = p.Sub,
-                            indicatorColor = Color.Transparent,
-                        ),
-                    )
-                }
-            }
-        },
+        bottomBar = { IslandBar(tab) { vm.close(); tab = it } },
     ) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad)) {
+        Box(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad)) {
             val e = open
             when {
                 e != null -> ResultScreen(vm, e)
-                tab == Tab.Home -> HomeScreen(vm, onPick = { picker.launch(arrayOf("audio/*")) }, onSettings = { showSettings = true }, onCreate = { showCreate = true })
+                tab == Tab.Home -> HomeScreen(vm, onPick = { picker.launch(arrayOf("audio/*")) }, onSettings = { showSettings = true })
+                tab == Tab.Create -> saved.SaveableStateProvider("create") { CreateScreen() }
                 tab == Tab.Stems -> StemsScreen(vm)
                 else -> AboutScreen(vm, onLicenses = { showLicenses = true })
             }

@@ -7,8 +7,8 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Prototype: talks to the private Jaila Lab Space. Only the words typed on the Create screen are sent. */
-class LabClient(private val token: String) {
+/** Prototype: talks to the public Jaila Lab Space, without any token. Only the words typed on the Create screen are sent. */
+class LabClient {
     @Volatile private var open: HttpURLConnection? = null
 
     data class Request(
@@ -56,7 +56,6 @@ class LabClient(private val token: String) {
         }
         val file = path ?: throw IOException("The connection closed before the track was ready.")
 
-        // Built from our own address, so the token is never sent anywhere else.
         val get = connect("$BASE/gradio_api/file=$file")
         check(get)
         val part = File(out.path + ".part")
@@ -70,7 +69,6 @@ class LabClient(private val token: String) {
         connectTimeout = 30_000
         readTimeout = 300_000
         instanceFollowRedirects = false
-        setRequestProperty("Authorization", "Bearer $token")
         open = this
     }
 
@@ -79,7 +77,7 @@ class LabClient(private val token: String) {
         if (code in 200..299) return
         throw IOException(
             when (code) {
-                401, 403, 404 -> "The Space refused the token. Check it and try again."
+                401, 403, 404 -> "The music Space is not public yet."
                 503 -> "The Space is starting up. Try again in a few minutes."
                 else -> "The Space answered with error $code."
             },

@@ -20,18 +20,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -50,7 +45,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,9 +56,8 @@ private val STYLES = listOf("Acoustic", "Pop", "Lo-fi", "Gospel", "Rock", "Cinem
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CreateScreen(onBack: () -> Unit, lab: LabViewModel = viewModel()) {
+fun CreateScreen(lab: LabViewModel = viewModel()) {
     val p = JColors
-    val token by lab.token.collectAsStateWithLifecycle()
     val busy by lab.busy.collectAsStateWithLifecycle()
     val error by lab.error.collectAsStateWithLifecycle()
     val track by lab.track.collectAsStateWithLifecycle()
@@ -75,30 +68,18 @@ fun CreateScreen(onBack: () -> Unit, lab: LabViewModel = viewModel()) {
     var moods by rememberSaveable { mutableStateOf("") } // comma separated, so it survives rotation
     var style by rememberSaveable { mutableStateOf<String?>(null) }
     var seconds by rememberSaveable { mutableStateOf(30) }
-    var editToken by rememberSaveable { mutableStateOf(false) }
 
     val picked = moods.split(',').filter { it.isNotEmpty() }
     val ready = (text.isNotBlank() || style != null || picked.isNotEmpty()) && (!vocals || lyrics.isNotBlank())
 
     DisposableEffect(Unit) { onDispose { lab.release() } }
 
-    if (editToken) TokenDialog(token, onSave = { lab.setToken(it); editToken = false }, onClose = { editToken = false })
-
-    Column(
-        Modifier.fillMaxSize().background(p.Bg).systemBarsPadding().imePadding()
-            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-    ) {
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.ArrowBack, "Back", tint = p.Text)
-            }
-            Text("Create", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = p.Text, modifier = Modifier.weight(1f).padding(start = 8.dp))
-            TextButton(onClick = { editToken = true }) { Text(if (token.isEmpty()) "Connect" else "Token", color = p.Accent) }
-        }
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(16.dp))
-        Text("Make something to sing.", fontSize = 14.sp, color = p.Sub)
-        Spacer(Modifier.height(16.dp))
+        Text("Create", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = p.Text)
+        Spacer(Modifier.height(6.dp))
+        Text("Make something to sing. Needs internet.", fontSize = 14.sp, color = p.Sub)
+        Spacer(Modifier.height(20.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("Backing track", !vocals) { vocals = false }
@@ -135,7 +116,6 @@ fun CreateScreen(onBack: () -> Unit, lab: LabViewModel = viewModel()) {
         Button(
             onClick = {
                 if (busy) lab.cancel()
-                else if (token.isEmpty()) editToken = true
                 else lab.create(LabClient.Request(vocals, text.trim(), picked, style, if (vocals) lyrics else "", seconds))
             },
             enabled = busy || ready,
@@ -238,24 +218,4 @@ private fun TrackCard(lab: LabViewModel, t: LabTrack) {
         Waveform(t.peaks, progress, p.Accent, p.WaveAccent, Modifier.fillMaxWidth().height(56.dp), onSeek = lab::seek)
         note?.let { Text(it, fontSize = 13.sp, color = p.Sub, modifier = Modifier.padding(top = 8.dp)) }
     }
-}
-
-@Composable
-private fun TokenDialog(current: String, onSave: (String) -> Unit, onClose: () -> Unit) {
-    val p = JColors
-    var value by remember { mutableStateOf(current) }
-    AlertDialog(
-        onDismissRequest = onClose,
-        containerColor = p.Card,
-        title = { Text("Hugging Face token", color = p.Text) },
-        text = {
-            Column {
-                Text("Paste a Read token. It stays on this device.", fontSize = 13.sp, color = p.Sub)
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(value, { value = it }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSave(value) }) { Text("Save", color = p.Accent) } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = p.Sub) } },
-    )
 }
